@@ -254,6 +254,52 @@ describe('the round table', () => {
     next(db);
     assert.equal(db.game.step, 'banished');
   });
+
+  it('draws lots only between those still tied on the revote', () => {
+    const db = atReveal(7);
+    // A three-way tie: p4, p5 and p6 on two votes each, p1 on one.
+    castVote(db, 'p1', 'p4'); castVote(db, 'p2', 'p4');
+    castVote(db, 'p3', 'p5'); castVote(db, 'p4', 'p5');
+    castVote(db, 'p5', 'p6'); castVote(db, 'p7', 'p6');
+    castVote(db, 'p6', 'p1');
+    next(db); next(db); next(db); // tie, revote, reveal
+    assert.equal(db.game.step, 'reveal');
+    // The revote leaves p4 and p5 level and p6 behind.
+    castVote(db, 'p1', 'p4'); castVote(db, 'p2', 'p5');
+    castVote(db, 'p3', 'p4'); castVote(db, 'p7', 'p5');
+    next(db);
+    assert.equal(db.game.step, 'lots');
+    assert.deepEqual([...db.game.table!.candidates!].sort(), ['p4', 'p5']);
+    assert.throws(() => chooseBanished(db, 'p6'), /tied/);
+    for (const r of [0, 0.99]) {
+      drawLots(db, () => r);
+      assert.ok(['p4', 'p5'].includes(db.game.table!.banished!));
+    }
+  });
+});
+
+describe('the Final', () => {
+  it('skips the end-or-banish question when only one player is left', () => {
+    const db = game(4, 1);
+    db.config.days = 1;
+    db.config.doubleMurderDay = 0;
+    db.config.missionPlan = [''];
+    until(db, 'selection', 'tap');
+    setTraitors(db, ['p1']);
+    until(db, 'roundtable', 'reveal');
+    voteAll(db, 'p4', 'p2');
+    until(db, 'night', 'traitors');
+    setVictims(db, ['p3']);
+    until(db, 'roundtable', 'reveal');
+    // p1 and p2 vote for each other, nobody is left to revote, and lots banish the Traitor.
+    castVote(db, 'p1', 'p2'); castVote(db, 'p2', 'p1');
+    until(db, 'roundtable', 'lots');
+    chooseBanished(db, 'p1');
+    until(db, 'roundtable', 'role');
+    assert.equal(nextStep(db, T0)!.label, 'The final reveal');
+    next(db);
+    assert.equal(db.game.phase, 'finale');
+  });
 });
 
 describe('secrets on the TV', () => {

@@ -258,6 +258,7 @@ export interface DisplayState {
   endVotes: EndVote[];
   endNext: string | null;
   endDecision: 'end' | 'banish' | null;
+  endgameRule: Config['endgameRule'];
   revealed: { id: string; role: Role }[];
   winner: 'faithful' | 'traitors' | null;
   winners: string[];

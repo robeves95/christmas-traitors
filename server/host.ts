@@ -192,8 +192,10 @@ export function allLines(db: DB): LineRef[] {
   return out;
 }
 
-export function audioKey(text: string, voiceId: string, modelId: string) {
-  return createHash('sha256').update(`${voiceId}\n${modelId}\n${text}`).digest('hex').slice(0, 24);
+/** The audio file name. Salted with a server secret, so nobody can work out from a line's text
+ * whether its audio exists (the look-ahead makes lines such as "{name} was a Traitor" early). */
+export function audioKey(text: string, voiceId: string, modelId: string, salt = '') {
+  return createHash('sha256').update(`${salt}\n${voiceId}\n${modelId}\n${text}`).digest('hex').slice(0, 32);
 }
 
 // ---- ElevenLabs -----------------------------------------------------------------------------

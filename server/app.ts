@@ -67,12 +67,22 @@ export async function createApp(opts: AppOptions) {
         throw e;
       }
       const changed = snapshot() !== before;
-      if (opts.undoable !== false && changed) {
-        undo.push(before);
-        if (undo.length > UNDO_KEEP) undo = undo.slice(-UNDO_KEEP);
-        await store.saveUndo(undo);
+      const undoBefore = undo;
+      try {
+        if (opts.undoable !== false && changed) {
+          undo = [...undo, before].slice(-UNDO_KEEP);
+          await store.saveUndo(undo);
+        }
+        await store.save(db);
+      } catch (e) {
+        // Not saved, so not done: put everything back so a retry does not apply the change twice.
+        console.error('save failed', e);
+        restore(before);
+        const all = JSON.parse(beforeAll);
+        db.config = all.config; db.missions = all.missions; db.host = all.host;
+        undo = undoBefore;
+        throw new RuleError('Could not save. Nothing changed: try again.', 503);
       }
-      await store.save(db);
       afterChange();
       return out;
     });
@@ -120,7 +130,7 @@ export async function createApp(opts: AppOptions) {
 
   /** The MP3 for a line, generating it the first time. Returns the media path, or null if it failed. */
   function audioFor(text: string): Promise<string | null> {
-    const key = audioKey(text, db.host.voiceId, db.host.modelId);
+    const key = audioKey(text, db.host.voiceId, db.host.modelId, opts.secret);
     const have = db.host.audio[key];
     if (have) return Promise.resolve(have.path);
     const busy = generating.get(key);
@@ -250,8 +260,17 @@ export async function createApp(opts: AppOptions) {
     res.set({ 'Content-Type': m.contentType, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(m.data);
   }));
 
+  // At most 20 wrong passwords a minute across everyone: guessing is hopeless, and the
+  // facilitator waits a minute at worst. (Per-address limits are easy to dodge behind a proxy.)
+  let wrong = { n: 0, since: 0 };
   app.post('/api/auth/login', (req, res) => {
-    if (!auth.check(req.body?.password)) return void res.status(401).json({ error: 'Wrong password.' });
+    const t = now();
+    if (t - wrong.since > 60_000) wrong = { n: 0, since: t };
+    if (wrong.n >= 20) return void res.status(429).json({ error: 'Too many tries. Wait a minute.' });
+    if (!auth.check(req.body?.password)) {
+      wrong.n++;
+      return void res.status(401).json({ error: 'Wrong password.' });
+    }
     res.json({ token: auth.issue() });
   });
 
@@ -319,8 +338,8 @@ export async function createApp(opts: AppOptions) {
   admin.delete('/players/:id', act(async (req) => {
     if (db.game.phase !== 'lobby') throw new RuleError('Players can only leave before the game begins.');
     const p = player(db, String(req.params.id));
+    // The photo file is kept: undo can bring the player back.
     db.players = db.players.filter((x) => x.id !== p.id);
-    await dropMedia(p.photo);
   }));
   admin.post('/players/order', act((req) => {
     const order = ids(req.body?.ids);

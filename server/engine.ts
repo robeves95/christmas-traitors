@@ -308,7 +308,8 @@ export function nextStep(db: DB, now: number): Step | null {
           const top = leaders(t.votes);
           if (top.length === 1) return ok('Banish', () => { t.banished = top[0]; go(db, 'roundtable', 'banished', now); });
           if (t.ballot === 1) return ok('It’s a tie', () => go(db, 'roundtable', 'tie', now));
-          return ok('Draw lots', () => go(db, 'roundtable', 'lots', now));
+          // Lots are drawn between those still tied on the revote, not everyone tied the first time.
+          return ok('Draw lots', () => { t.candidates = top; go(db, 'roundtable', 'lots', now); });
         }
         case 'tie':
           return ok('Revote', () => {
@@ -334,6 +335,8 @@ export function nextStep(db: DB, now: number): Step | null {
           });
         default:
           if (!aliveFaithful(db).length) return ok('The final reveal', () => startFinale(db, now));
+          // A lone survivor has nobody left to banish.
+          if (isFinalDay(db) && alive(db).length < 2) return ok('The final reveal', () => startFinale(db, now));
           if (isFinalDay(db)) return ok('End the game, or banish again?', () => { g.endVotes = []; go(db, 'endgame', 'ask', now); });
           return ok('Night falls', () => { g.victims = []; go(db, 'night', 'fall', now); });
       }
@@ -640,6 +643,7 @@ export function displayState(db: DB, now: number, url: MediaUrl): DisplayState {
     endVotes: g.phase === 'endgame' ? g.endVotes : [],
     endNext: g.phase === 'endgame' && g.step === 'reveal' ? (nextEndVoter(db)?.id ?? null) : null,
     endDecision: g.phase === 'endgame' && g.step === 'decision' ? endDecision(db) : null,
+    endgameRule: c.endgameRule,
     revealed,
     winner: g.winner,
     winners,

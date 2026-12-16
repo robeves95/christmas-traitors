@@ -25,7 +25,8 @@ export class FileStore implements Store {
 
   private flush(): Promise<void> {
     const snapshot = JSON.stringify(this.data);
-    this.pending = this.pending.then(async () => {
+    // A failed write must not block the ones after it.
+    this.pending = this.pending.catch(() => undefined).then(async () => {
       await mkdir(path.dirname(this.file), { recursive: true });
       const tmp = `${this.file}.tmp`;
       await writeFile(tmp, snapshot);

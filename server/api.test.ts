@@ -151,3 +151,65 @@ describe('the API', () => {
     assert.equal(s.config.title, 'Castle');
   });
 });
+
+describe('when things go wrong', () => {
+  /** A second app on a store whose saves can be made to fail. */
+  async function flaky() {
+    const inner = new FileStore(await mkdtemp(path.join(tmpdir(), 'traitors-flaky-')));
+    let fail = false;
+    const store = {
+      load: () => inner.load(),
+      save: async (db: Parameters<FileStore['save']>[0]) => { if (fail) throw new Error('disk on fire'); return inner.save(db); },
+      saveUndo: async (u: string[]) => { if (fail) throw new Error('disk on fire'); return inner.saveUndo(u); },
+      saveSecrets: (s: Parameters<FileStore['saveSecrets']>[0]) => inner.saveSecrets(s),
+    };
+    const app = await createApp({ store, media: new FileMedia(dir), password: 'pw2', secret: 's2' });
+    const srv = app.app.listen(0);
+    const url = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
+    const login = (password: string) => fetch(`${url}/api/auth/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }),
+    });
+    const tok = ((await (await login('pw2')).json()) as { token: string }).token;
+    const post = (p: string) => fetch(`${url}/api/admin${p}`, { method: 'POST', headers: { Authorization: `Bearer ${tok}` } });
+    return {
+      post, login, setFail: (v: boolean) => { fail = v; },
+      state: async () => (await (await fetch(`${url}/api/admin/state`, { headers: { Authorization: `Bearer ${tok}` } })).json()) as AdminState,
+      stop: async () => { app.close(); await new Promise((r) => srv.close(r)); },
+    };
+  }
+
+  it('undoes a change that could not be saved, so pressing again does not skip a step', async () => {
+    const f = await flaky();
+    try {
+      assert.equal((await f.post('/players/sample')).status, 200);
+      assert.equal((await f.post('/next')).status, 200); // lobby -> welcome
+      const before = await f.state();
+      f.setFail(true);
+      const r = await f.post('/next');
+      assert.equal(r.status, 503);
+      const after = await f.state();
+      assert.deepEqual([after.game.phase, after.game.step, after.game.slide], [before.game.phase, before.game.step, before.game.slide]);
+      assert.equal(after.canUndo, before.canUndo);
+      f.setFail(false);
+      assert.equal((await f.post('/next')).status, 200);
+      const moved = (await f.state()).game;
+      assert.notDeepEqual([moved.step, moved.slide], [before.game.step, before.game.slide]);
+      assert.equal((await f.post('/undo')).status, 200);
+      const back = (await f.state()).game;
+      assert.deepEqual([back.step, back.slide], [before.game.step, before.game.slide], 'one undo goes back exactly one step');
+    } finally {
+      await f.stop();
+    }
+  });
+
+  it('stops answering password guesses after twenty wrong ones in a minute', async () => {
+    const f = await flaky();
+    try {
+      for (let i = 0; i < 20; i++) assert.equal((await f.login('guess')).status, 401);
+      assert.equal((await f.login('guess')).status, 429);
+      assert.equal((await f.login('pw2')).status, 429, 'even the right password waits');
+    } finally {
+      await f.stop();
+    }
+  });
+});

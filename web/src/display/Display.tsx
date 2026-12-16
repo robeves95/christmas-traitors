@@ -497,7 +497,7 @@ function Endgame({ s, left }: { s: DisplayState; left: number | null }) {
           <Label>The Endgame</Label>
           <div className="choice"><span>End the game</span><em>or</em><span>Banish again</span></div>
           <p>If you believe every Traitor is gone, end the game. If you fear one remains, banish again.</p>
-          {s.step === 'write' ? <TimerRing timer={s.timer} left={left} size={170} /> : <p className="small">{seated.length > 1 ? 'To end the game, all of you must agree.' : ''}</p>}
+          {s.step === 'write' ? <TimerRing timer={s.timer} left={left} size={170} /> : <p className="small">{seated.length > 1 ? (s.endgameRule === 'majority' ? 'To end the game, a majority of you must agree.' : 'To end the game, all of you must agree.') : ''}</p>}
         </div>
       </>
     );
