@@ -1,7 +1,7 @@
 // The game: a pure state machine over the DB. The server serialises every call and persists the result.
 import { DEFAULT_PLAN, PRESET_MISSIONS } from '../shared/missions.ts';
 import { ruleCards } from '../shared/rules.ts';
-import type {
+import type { SceneKey,
   Config, DisplayState, Game, HostSettings, Mission, MissionRun, Player, PublicMission, PublicPlayer,
   PublicTable, RoundTable, Timer, Vote,
 } from '../shared/types.ts';
@@ -17,6 +17,10 @@ export interface DB {
   game: Game;
   host: HostSettings;
   secrets: Secrets;
+  /** Ready-made missions the facilitator deleted, so they are not added back. */
+  removedPresets?: string[];
+  /** Photos of the house by room: object path and upload time. */
+  scenes?: Partial<Record<SceneKey, { path: string; at: number }>>;
 }
 
 export class RuleError extends Error {
@@ -42,6 +46,8 @@ export const DEFAULT_CONFIG: Config = {
   coinName: 'gold coins',
   snow: true,
   ambience: true,
+  theme: true,
+  venue: 'Fordyce Castle',
 };
 
 export function newGame(config: Config): Game {
@@ -633,6 +639,9 @@ export function displayState(db: DB, now: number, url: MediaUrl): DisplayState {
     serverTime: now,
     title: c.title, subtitle: c.subtitle, coinName: c.coinName, traitorCount: c.traitors,
     snow: c.snow, ambience: c.ambience,
+    theme: { on: c.theme, track: url(db.host.theme ?? null, db.host.themeAt) },
+    venue: c.venue,
+    scenes: Object.fromEntries(Object.entries(db.scenes ?? {}).map(([k, v]) => [k, url(v.path, v.at)])),
     phase: g.phase, step: g.step, day: g.day, finalDay: isFinalDay(db), days: c.days, pot: g.pot,
     timer: g.timer as Timer | null, slide: g.slide, gallery: g.gallery,
     players,

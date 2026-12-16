@@ -128,3 +128,14 @@ details[open] summary { margin-bottom: 8px; }
 .line { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid #241d1a; }
 .line .btn { align-self: flex-start; }
 .host-thumb { width: 56px; height: 70px; object-fit: cover; border-radius: 50%; border: 1px solid var(--gold); }
+
+/* ---- photos of the house ---- */
+.scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 8px; }
+.scene-slot { display: flex; gap: 12px; align-items: center; }
+.scene-slot b { display: block; font-weight: 600; }
+.scene-slot small { display: block; color: var(--mute); font-size: 13px; margin: 2px 0 6px; }
+.scene-pic {
+  flex: none; width: 112px; height: 72px; border-radius: 8px; border: 1px dashed var(--gold-dim, #6f5a36);
+  background: #1a1513 center / cover no-repeat; color: var(--mute); font-size: 12px; cursor: pointer;
+}
+.theme-preview { width: 100%; margin-top: 10px; }

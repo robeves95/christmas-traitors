@@ -86,6 +86,28 @@ describe('the API', () => {
     assert.equal((await fetch(`${base}/media/../secrets`)).status, 404);
   });
 
+  it('shows photos of the house by room, and takes a theme track', async () => {
+    const put = (p: string, type: string, body: BodyInit) =>
+      fetch(`${base}/api/admin${p}`, { method: 'PUT', headers: { 'Content-Type': type, Authorization: `Bearer ${token}` }, body });
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)]);
+    assert.equal((await put('/scenes/kitchen', 'image/jpeg', jpeg)).status, 200);
+    assert.equal((await put('/scenes/cellar', 'image/jpeg', jpeg)).status, 404, 'only known rooms');
+    let s = await pub();
+    assert.match(s.scenes.kitchen!, /^\/media\/scenes\/kitchen-/);
+    assert.equal((await fetch(base + s.scenes.kitchen!)).headers.get('content-type'), 'image/jpeg');
+    await admin('DELETE', '/scenes/kitchen');
+    assert.equal((await pub()).scenes.kitchen, undefined);
+
+    assert.equal((await put('/host/theme', 'audio/mpeg', Buffer.from('this is not music at all'))).status, 400);
+    assert.equal((await put('/host/theme', 'audio/mpeg', Buffer.concat([Buffer.from('ID3'), Buffer.alloc(100)]))).status, 200);
+    s = await pub();
+    assert.ok(s.theme.on);
+    assert.match(s.theme.track!, /^\/media\/music\/theme-.*\.mp3/);
+    await admin('DELETE', '/host/theme');
+    assert.equal((await pub()).theme.track, null);
+    assert.equal((await pub()).venue, 'Fordyce Castle');
+  });
+
   it('runs the host: announces each step and looks ahead', async () => {
     await admin('PUT', '/host', { voiceId: 'v1', voiceName: 'Chris' });
     await admin('PUT', '/host', { enabled: true });
@@ -93,13 +115,13 @@ describe('the API', () => {
     await new Promise((r) => setTimeout(r, 50));
     const s = await pub();
     assert.ok(s.host.cue?.url.startsWith('/media/audio/'), 'the welcome line is cued');
-    assert.match(s.host.cue!.text, /welcome to the castle/);
+    assert.match(s.host.cue!.text, /welcome to Fordyce Castle/, 'the house is named');
     assert.ok(spoken.some((t) => t.startsWith('The Faithful.')), 'the first rules card was made ahead of time');
   });
 
   it('keeps roles secret from the TV while the facilitator sees them', async () => {
-    for (let i = 0; i < 7; i++) await next();
     let s = await admin('GET', '/state');
+    for (let i = 0; i < 20 && s.game.step !== 'tap'; i++) s = await next();
     assert.equal(s.game.step, 'tap');
     s = await admin('POST', '/traitors/random');
     const traitors = s.players.filter((p) => p.role === 'traitor');

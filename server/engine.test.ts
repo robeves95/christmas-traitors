@@ -375,3 +375,21 @@ describe('estimate', () => {
     assert.ok(m >= 40 && m <= 65, `estimate ${m}`);
   });
 });
+
+describe('ready-made missions', () => {
+  it('follow the latest wording unless the facilitator edited them', async () => {
+    const { refreshPresets } = await import('./store/types.ts');
+    const { PRESET_MISSIONS } = await import('../shared/missions.ts');
+    const old = structuredClone(PRESET_MISSIONS.filter((m) => m.id !== 'quiz-movies'));
+    old[0].questions![0].q = 'An old question';
+    old[1] = { ...old[1], name: 'Our banquet', edited: true };
+    old.push({ id: 'm-mine', kind: 'hunt', name: 'Our hunt', blurb: '', coins: 1, prize: 'none', seconds: 60, edited: true });
+    const out = refreshPresets(old, ['quiz-family']);
+    assert.equal(out[0].questions![0].q, PRESET_MISSIONS[0].questions![0].q, 'unedited preset refreshed');
+    assert.equal(out[1].name, 'Our banquet', 'edited preset kept');
+    assert.ok(out.some((m) => m.id === 'm-mine'), 'own mission kept');
+    assert.ok(out.some((m) => m.id === 'quiz-movies'), 'new preset added');
+    assert.ok(out.some((m) => m.id === 'quiz-family'), 'present preset kept');
+    assert.ok(!refreshPresets(old.filter((m) => m.id !== 'quiz-family'), ['quiz-family']).some((m) => m.id === 'quiz-family'), 'deleted preset stays deleted');
+  });
+});

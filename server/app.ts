@@ -1,8 +1,9 @@
+import { PRESET_MISSIONS } from '../shared/missions.ts';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import type { AdminState, Config, HostCue, Mission, Player } from '../shared/types.ts';
+import { SCENES, type AdminState, type Config, type HostCue, type Mission, type Player, type SceneKey } from '../shared/types.ts';
 import { Auth } from './auth.ts';
 import {
   addTime, castEndVote, castVote, chooseBanished, displayState, drawLots, endTimer, estimateMinutes, forceFinale,
@@ -173,7 +174,7 @@ export async function createApp(opts: AppOptions) {
     if (key !== cueStep) {
       cueStep = key;
       const line = lineFor(db);
-      if (line) say(render(db.host, line), key);
+      if (line) say(render(db, line), key);
       else cue = { id: ++cueSeq, at: now(), url: '', text: '' };
     }
     // Look ahead: simulate the next two steps and generate what the host would say there.
@@ -183,7 +184,7 @@ export async function createApp(opts: AppOptions) {
       if (!s || s.blocked) break;
       try { s.run(); } catch { break; }
       const line = lineFor(sim);
-      if (line) void audioFor(render(db.host, line));
+      if (line) void audioFor(render(db, line));
     }
     sim = null!;
   }
@@ -203,12 +204,12 @@ export async function createApp(opts: AppOptions) {
       players: [...db.players].sort((a, b) => a.seat - b.seat).map((p) => ({ ...p, photo: mediaUrl(p.photo, p.photoAt) })),
       missions: db.missions,
       game: db.game,
-      host: { ...host, image: mediaUrl(db.host.image, db.host.imageAt), hasKey: !!db.secrets.elevenLabsKey, audioCount: Object.keys(audio).length },
+      host: { ...host, image: mediaUrl(db.host.image, db.host.imageAt), theme: mediaUrl(db.host.theme ?? null, db.host.themeAt), hasKey: !!db.secrets.elevenLabsKey, audioCount: Object.keys(audio).length },
       display: publicState(),
       next: n ? { label: n.label, blocked: n.blocked } : null,
       canUndo: undo.length > 0,
       estimateMinutes: estimateMinutes(db),
-      line: (() => { const l = lineFor(db); return l ? stripTags(render(db.host, l)) : null; })(),
+      line: (() => { const l = lineFor(db); return l ? stripTags(render(db, l)) : null; })(),
     };
   }
 
@@ -254,7 +255,7 @@ export async function createApp(opts: AppOptions) {
   });
   app.get('/media/*path', wrap(async (req, res) => {
     const p = ([] as string[]).concat((req.params as { path: string | string[] }).path).join('/');
-    if (!/^(photos|host|audio)\/[\w.-]+$/.test(p)) return res.status(404).end();
+    if (!/^(photos|host|audio|music|scenes)\/[\w.-]+$/.test(p)) return res.status(404).end();
     const m = await getMedia(p);
     if (!m) return res.status(404).end();
     res.set({ 'Content-Type': m.contentType, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(m.data);
@@ -402,6 +403,7 @@ export async function createApp(opts: AppOptions) {
   admin.delete('/missions/:id', act((req) => {
     if (db.game.mission?.missionId === req.params.id && db.game.phase === 'mission') throw new RuleError('That mission is being played right now.');
     db.missions = db.missions.filter((m) => m.id !== req.params.id);
+    if (PRESET_MISSIONS.some((m) => m.id === req.params.id)) db.removedPresets = [...(db.removedPresets ?? []), String(req.params.id)];
     db.config.missionPlan = db.config.missionPlan.map((id) => (id === req.params.id ? '' : id));
   }, { undoable: false }));
 
@@ -444,7 +446,7 @@ export async function createApp(opts: AppOptions) {
   admin.post('/host/prepare', wrap(async (_req, res) => {
     if (!db.host.voiceId || (!db.secrets.elevenLabsKey && !opts.tts)) throw new RuleError('Add your API key and choose a voice first.');
     if (!prep.running) {
-      const texts = [...new Set(allLines(db).map((l) => render(db.host, l)))];
+      const texts = [...new Set(allLines(db).map((l) => render(db, l)))];
       prep = { running: true, done: 0, total: texts.length, failed: 0 };
       void (async () => {
         const work = [...texts];
@@ -471,7 +473,7 @@ export async function createApp(opts: AppOptions) {
     if (!hostReady()) throw new RuleError('Switch the host on first.');
     const line = lineFor(db);
     if (!line) throw new RuleError('The host has nothing to say at this step.');
-    say(render(db.host, line), stepKey());
+    say(render(db, line), stepKey());
     await broadcast();
     res.json(hostView());
   }));
@@ -489,6 +491,36 @@ export async function createApp(opts: AppOptions) {
     db.host.imageAt = now();
     await dropMedia(old);
   }, { undoable: false }));
+  admin.put('/scenes/:key', express.raw({ type: 'image/*', limit: '8mb' }), act(async (req) => {
+    const key = sceneKey(req.params.key);
+    const img = imageOf(req.body);
+    const p = `scenes/${key}-${now()}.${img.ext}`;
+    await putMedia(p, req.body as Buffer, img.type);
+    const old = db.scenes?.[key]?.path ?? null;
+    db.scenes = { ...db.scenes, [key]: { path: p, at: now() } };
+    await dropMedia(old);
+  }, { undoable: false }));
+  admin.delete('/scenes/:key', act(async (req) => {
+    const key = sceneKey(req.params.key);
+    const old = db.scenes?.[key]?.path ?? null;
+    const { [key]: _gone, ...rest } = db.scenes ?? {};
+    db.scenes = rest;
+    await dropMedia(old);
+  }, { undoable: false }));
+  admin.put('/host/theme', express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '20mb' }), act(async (req) => {
+    const a = audioOf(req.body);
+    const p = `music/theme-${now()}.${a.ext}`;
+    await putMedia(p, req.body as Buffer, a.type);
+    const old = db.host.theme ?? null;
+    db.host.theme = p;
+    db.host.themeAt = now();
+    await dropMedia(old);
+  }, { undoable: false }));
+  admin.delete('/host/theme', act(async () => {
+    const old = db.host.theme ?? null;
+    db.host.theme = null;
+    await dropMedia(old);
+  }, { undoable: false }));
   admin.delete('/host/image', act(async () => {
     const old = db.host.image;
     db.host.image = null;
@@ -503,6 +535,7 @@ export async function createApp(opts: AppOptions) {
     app.use(express.static(dir, { index: false, maxAge: '1h' }));
     app.get(['/display', '/display/'], (_req, res) => res.sendFile(path.join(dir, 'display', 'index.html')));
     app.get(['/admin', '/admin/'], (_req, res) => res.sendFile(path.join(dir, 'admin', 'index.html')));
+    app.get(['/print', '/print/'], (_req, res) => res.sendFile(path.join(dir, 'print', 'index.html')));
     app.get('/', (_req, res) => res.sendFile(path.join(dir, 'index.html')));
   }
 
@@ -518,6 +551,22 @@ export async function createApp(opts: AppOptions) {
 }
 
 // ---- input checking -------------------------------------------------------------------------
+
+function sceneKey(k: unknown): SceneKey {
+  const hit = SCENES.find((x) => x.key === k);
+  if (!hit) throw new RuleError('There is no such room.', 404);
+  return hit.key;
+}
+
+/** The kinds of music file a browser will play: MP3, AAC/M4A, Ogg and WAV, judged by their first bytes. */
+function audioOf(body: unknown): { ext: string; type: string } {
+  if (!Buffer.isBuffer(body) || body.length < 16) throw new RuleError('Send an MP3, M4A, OGG or WAV file.', 400);
+  if (body.subarray(0, 3).toString() === 'ID3' || (body[0] === 0xff && (body[1] & 0xe0) === 0xe0 && (body[1] & 0x06) !== 0)) return { ext: 'mp3', type: 'audio/mpeg' };
+  if (body.subarray(4, 8).toString() === 'ftyp') return { ext: 'm4a', type: 'audio/mp4' };
+  if (body.subarray(0, 4).toString() === 'OggS') return { ext: 'ogg', type: 'audio/ogg' };
+  if (body.subarray(0, 4).toString() === 'RIFF' && body.subarray(8, 12).toString() === 'WAVE') return { ext: 'wav', type: 'audio/wav' };
+  throw new RuleError('Send an MP3, M4A, OGG or WAV file.', 400);
+}
 
 function imageOf(body: unknown): { ext: string; type: string } {
   if (!Buffer.isBuffer(body) || body.length < 12) throw new RuleError('Send a photo (JPEG, PNG or WebP).', 400);
@@ -551,6 +600,8 @@ function cleanConfig(db: DB, b: Partial<Config>): Config {
     coinName: text(b.coinName, 30, c.coinName) || c.coinName,
     snow: typeof b.snow === 'boolean' ? b.snow : c.snow,
     ambience: typeof b.ambience === 'boolean' ? b.ambience : c.ambience,
+    theme: typeof b.theme === 'boolean' ? b.theme : c.theme,
+    venue: b.venue === undefined ? c.venue : text(b.venue, 40, ''),
   };
   if (started && next.traitors !== c.traitors) throw new RuleError('The number of Traitors is fixed once the game begins.');
   if (started && next.days !== c.days && db.game.day > next.days) throw new RuleError('The game is already past that day.');
@@ -562,7 +613,7 @@ function cleanMission(b: Partial<Mission> & { id: string }): Mission {
   const kind = b.kind === 'memory' || b.kind === 'hunt' ? b.kind : 'quiz';
   const prize = b.prize === 'shield' || b.prize === 'dagger' ? b.prize : 'none';
   const m: Mission = {
-    id: b.id, kind, prize,
+    id: b.id, kind, prize, edited: true,
     name: text(b.name, 60, '') || 'New mission',
     blurb: text(b.blurb, 600, ''),
     coins: int(b.coins, 0, 1000, 1),

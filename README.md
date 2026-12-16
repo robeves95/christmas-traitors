@@ -9,6 +9,11 @@ murders every night and a Final where the survivors decide whether to end the ga
 - **The facilitator's phone** (`/admin`) drives it. One big button moves the game on, and every
   secret (who the Traitors are, who they murder, who holds the Shield) is entered there and never
   shown on the TV until it should be.
+- **The castle** is the house you play in: Fordyce Castle by default, drawn at night on the TV,
+  with your own photos of each room graded for the night behind the screens they belong to.
+- **The printed kit** (`/print`): Shield and Dagger tokens, place cards and a pocket guide.
+- **The theme**: an original piece made in the browser (strings, timpani, sleigh bells), or a
+  track you upload, at the title and the credits.
 - **The host** (optional) speaks every step in a cloned voice through ElevenLabs, with a picture
   of the host in a gold cameo on screen.
 
@@ -62,6 +67,7 @@ server/store/        local JSON files, or Firestore + Cloud Storage in productio
 shared/              types, preset missions and the rules cards, used by both sides
 web/src/display/     the TV
 web/src/admin/       the facilitator's phone
+web/src/print/       the printed kit
 deploy/              Cloud Run deployment
 ```
 
@@ -113,3 +119,15 @@ during the game. **Say something now** speaks a one-off line, handy for heckling
 
 Generating audio uses ElevenLabs credits. A full set for 18 players is about 145 clips and
 13,000 characters, so check your plan's allowance before pressing Make all audio.
+
+## The castle and the theme
+
+**Plan → The castle** names the house (shown on the TV, the printed kit and in the host's lines
+as `{castle}`) and takes a photo for each of six rooms. Photos are stored with the player photos
+(Cloud Storage in production), never in the repository, and the TV grades them in the browser,
+so any daytime photo works. Rooms without a photo fall back to the drawn house.
+
+The built-in theme is original, synthesised live in the browser, so there is nothing to license.
+The BBC theme is not included: it is copyrighted. If you own a copy of a track you want, upload it
+under **Host → Theme music** (MP3, M4A, OGG or WAV, up to 20 MB); it plays in place of the
+built-in one. Uploaded music is only played back on your TV, never published.

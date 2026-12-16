@@ -11,6 +11,7 @@ function Home() {
       <nav>
         <a href="/display">The TV</a>
         <a href="/admin">The facilitator</a>
+        <a href="/print">The printed kit</a>
       </nav>
     </main>
   );

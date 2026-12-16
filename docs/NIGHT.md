@@ -10,12 +10,16 @@ each step. The TV does the talking; the facilitator's phone moves it on and keep
   do. Players write a name on it at every round table and End or Banish at the Final.
 - **Chocolate coins** in a bowl: the prize pot. Top it up as the TV announces coins, and share it
   out at the end.
-- **A Shield token** (a foil-wrapped coaster, a bauble) and **a Dagger token** (a candy cane, a
-  cracker toy) to hand over when someone wins them. The phone records who holds them; the token
-  is so the holder can prove it if they choose.
+- **The printed kit** from `/print` (or **Plan → Open the kit to print**): Shield and Dagger
+  tokens to cut out, a fold-over place card for every player in seat order, and a pocket guide
+  to the rules (two to a page; print that page as often as you need). Print it once the players
+  and seats are final.
+- **A Shield token** and **a Dagger token** to hand over when someone wins them (the printed ones,
+  or a foil-wrapped coaster and a candy cane). The phone records who holds them; the token is so
+  the holder can prove it if they choose.
 - **A second Shield** to hide in the room for the Hidden Shield mission on day three. (A Shield
   only lasts one night, so you can also take the first token back at breakfast and hide that.)
-- **A pen and paper** for the memory mission, one per team or one for the whole room.
+- **A pen and paper for every player** for the Banquet: each writes their own list.
 - The TV, a laptop or streaming stick with a browser, and the facilitator's phone.
 
 ## Before the night
@@ -32,7 +36,14 @@ each step. The TV does the talking; the facilitator's phone moves it on and keep
    and swap it into the plan if you like.
 4. **Host.** If you are using the ElevenLabs voice, follow the steps in the README and press
    **Make all audio** once the players are in (each player's name lines are made too).
-5. **Rehearse.** Run the first few steps, then **Plan → Reset the game**, which keeps the
+5. **The castle.** Under **Plan → The castle**, check the name of the house (Fordyce Castle) and
+   add a photo for each room: the front of the house, the garden at night, the Traitors' den, the
+   kitchen, the games room and the lounge. Ordinary daytime photos are fine; the TV darkens and
+   grades them for the night. Any room without a photo shows the drawn house instead.
+6. **Theme music.** The TV plays an original theme at the title and over the credits. To use a
+   track of your own instead, upload it under **Host → Theme music**. Turn it off on the Plan tab.
+7. **Print the kit** (see above) and put the place cards round the table in seat order.
+8. **Rehearse.** Run the first few steps, then **Plan → Reset the game**, which keeps the
    players, photos and plan.
 
 On the night, open `/display` on the TV in full screen and click once to start the sound (or open
@@ -59,7 +70,21 @@ late?** on the Game tab jumps straight to the final reveal.
 
 ### Welcome (about 5 min)
 
-The title, then five rules cards. Press Next through each one.
+The title (with the theme), then six rules cards: the Faithful, the Traitors, missions, the round
+table, fair play and the Final. Press Next through each one.
+
+Before the selection, say this to the room in your own words. It is the briefing players most
+often get wrong:
+
+- **Everyone** puts a blindfold on at the selection and at every night, players and audience.
+  Nobody peeks. If you are tapped on the shoulder, you are a Traitor; if not, you are Faithful.
+- **Never show or tell** anyone your role. Not even after you are murdered.
+- **Murdered or banished?** Leave the table and join the audience. Watch everything, enjoy it,
+  but say nothing at the round table and keep what you know to yourself.
+- **Faithful:** you win by banishing every Traitor before the end. Watch who votes with whom,
+  and who changes their mind. Ask people to explain their vote.
+- **Traitors:** you win if even one of you survives the Final. At night, point quickly and
+  agree without a sound. By day, don't always vote together: sometimes vote one of your own out.
 
 ### The selection (about 3 min)
 
@@ -79,12 +104,16 @@ double murder, two are revealed.
 
 **The mission (3 to 4 min).**
 
-- *Quiz:* the TV asks each question with four options. The room answers together; tap **Right**
-  or **Wrong** and the TV shows the answer. Whoever shouts the right answer to the last question
-  first wins the prize: pick them under **Prize** on the phone and hand them the token.
-- *The Banquet:* the TV shows fifteen Christmas items for 25 seconds, then hides them. The room
-  writes down everything it remembers. Enter how many were right; each is a coin. The player
-  who remembered most wins the Dagger.
+- *Quiz:* the TV asks five questions with four options each. For the first four the room talks
+  it over and gives one answer; tap **Right** or **Wrong** and the TV shows the answer. The last
+  question is a race, and the TV says so: whoever shouts the right answer first wins the prize.
+  Pick them under **Prize** on the phone and hand them the token. The ready-made quizzes are
+  meant to be hard: *The Yuletide Quiz* (Christmas history), *Carols by Candlelight* and
+  *Christmas at the Pictures* (films). Swap them on the Plan tab.
+- *The Banquet:* the TV shows twenty Christmas items for 25 seconds, then hides them. Nobody
+  writes while they are showing. Then everyone writes their own list for a minute. Read the lists
+  out: enter how many different items anyone got right (each is a coin), and give the Dagger to
+  whoever has the longest correct list.
 - *The Hidden Shield:* before the game, hide the second Shield somewhere in the room. The TV
   burns a candle for two minutes while everyone searches. When it turns up, press **Stop the
   search** and pick the finder on the phone. If the candle burns out first, nobody wins it and no

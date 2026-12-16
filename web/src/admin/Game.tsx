@@ -1,3 +1,4 @@
+import { ruleCards } from '../../../shared/rules.ts';
 // The live tab: what to do at this step, and the controls it needs.
 import { useEffect, useState } from 'react';
 import type { AdminState, Player } from '../../../shared/types.ts';
@@ -51,7 +52,16 @@ function StepPanel() {
   const g = s.game;
   switch (g.phase) {
     case 'lobby': return <Lobby />;
-    case 'welcome': return <Section title="The rules"><p className="hint">Card {g.step === 'title' ? 0 : g.slide + 1} of 5. Press the button to move through them.</p></Section>;
+    case 'welcome': {
+      const n = ruleCards(s.config).length;
+      return (
+        <Section title="The rules">
+          <p className="hint">{g.step === 'title'
+            ? `The title is on the TV. Next come ${n} rules cards: press the button to move through them.`
+            : `Card ${g.slide + 1} of ${n}. Let the room read it (or hear it), then press the button.`}</p>
+        </Section>
+      );
+    }
     case 'selection': return g.step === 'blindfolds' || g.step === 'tap' ? <Selection /> : <TraitorList />;
     case 'breakfast': return <Breakfast />;
     case 'mission': return <MissionPanel />;
@@ -138,7 +148,15 @@ function MissionPanel() {
   const alive = playing(s);
   switch (g.step) {
     case 'intro':
-      return <Section title={m.name}><p>{m.blurb}</p><p className="hint">{m.kind === 'hunt' ? 'Hide the Shield token before you start the search.' : 'Read the mission, then start.'}</p></Section>;
+      return (
+        <Section title={m.name}>
+          <p className="hint">{m.kind === 'hunt'
+            ? 'The Shield token should already be hidden in the room. Give everyone a moment to read the TV, then start the search.'
+            : m.kind === 'memory'
+              ? 'Make sure everyone has a pen and paper, but nobody writes until the banquet is covered.'
+              : 'Give everyone a moment to read the TV, then show the first question.'}</p>
+        </Section>
+      );
     case 'question': {
       const q = m.questions![run.index];
       return (

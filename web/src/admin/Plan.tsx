@@ -1,6 +1,7 @@
 // The shape of the night: how many Traitors, days, missions, timers and the pot.
-import { useEffect, useState } from 'react';
-import type { Config } from '../../../shared/types.ts';
+import { useEffect, useRef, useState } from 'react';
+import { SCENES, type Config, type SceneKey } from '../../../shared/types.ts';
+import { apiBytes } from '../shared/api.ts';
 import { Section, useGame } from './App.tsx';
 
 export function Plan() {
@@ -54,6 +55,18 @@ export function Plan() {
         </label>
       </Section>
 
+      <Section title="The castle">
+        <label className="field">
+          <span>Name of the house</span>
+          <input value={c.venue} placeholder="Fordyce Castle" onChange={(e) => setC({ ...c, venue: e.target.value })} onBlur={() => save({})} />
+          <small>Shown on the TV and the printed kit, and spoken by the host.</small>
+        </label>
+        <p className="hint">Photos of the house appear behind the screens, darkened and graded for the night. Any ordinary daytime photo works. Rooms without a photo show the drawn house.</p>
+        <div className="scenes">
+          {SCENES.map((x) => <SceneSlot key={x.key} k={x.key} name={x.name} use={x.use} url={s.display.scenes[x.key] ?? null} />)}
+        </div>
+      </Section>
+
       <Section title="Missions">
         {plan.map((id, i) => (
           <label key={i} className="field">
@@ -89,7 +102,13 @@ export function Plan() {
       <Section title="The TV">
         <label className="check"><input type="checkbox" checked={c.snow} onChange={(e) => save({ snow: e.target.checked })} />Falling snow</label>
         <label className="check"><input type="checkbox" checked={c.ambience} onChange={(e) => save({ ambience: e.target.checked })} />Background sound (drone, wind and bells)</label>
+        <label className="check"><input type="checkbox" checked={c.theme} onChange={(e) => save({ theme: e.target.checked })} />Theme music at the title and the credits (choose the track on the Host tab)</label>
         <p className="hint">TV address: <code>{location.origin}/display</code>. Add <code>?autostart</code> for a kiosk browser.</p>
+      </Section>
+
+      <Section title="The printed kit">
+        <p className="hint">Shield and Dagger tokens, a place card for every player in seat order, and a pocket guide to the rules. Print it once the players and seats are final.</p>
+        <a className="btn" href="/print" target="_blank" rel="noreferrer">Open the kit to print</a>
       </Section>
 
       <Section title="Start again">
@@ -97,5 +116,27 @@ export function Plan() {
         <button className="btn bad" onClick={() => confirm('Reset the game to the lobby?') && act('POST', '/reset')}>Reset the game</button>
       </Section>
     </>
+  );
+}
+
+function SceneSlot({ k, name, use, url }: { k: SceneKey; name: string; use: string; url: string | null }) {
+  const { act, toast, refresh } = useGame();
+  const file = useRef<HTMLInputElement>(null);
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    try { await apiBytes('PUT', `/admin/scenes/${k}`, f, f.type || 'image/jpeg'); refresh(); } catch (e) { toast((e as Error).message); }
+  };
+  return (
+    <div className="scene-slot">
+      <button className="scene-pic" onClick={() => file.current?.click()} style={url ? { backgroundImage: `url("${url}")` } : undefined}>
+        {!url && <span>Add a photo</span>}
+      </button>
+      <div>
+        <b>{name}</b>
+        <small>Behind {use}.</small>
+        {url && <button className="btn small ghost" onClick={() => act('DELETE', `/scenes/${k}`)}>Remove</button>}
+      </div>
+      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+    </div>
   );
 }

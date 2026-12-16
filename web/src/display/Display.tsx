@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react';
 import { ruleCards } from '../../../shared/rules.ts';
-import type { DisplayState, PublicPlayer } from '../../../shared/types.ts';
+import type { DisplayState, PublicPlayer, SceneKey } from '../../../shared/types.ts';
 import { useLiveState } from '../shared/live.ts';
 import { useCountdown } from '../shared/time.ts';
 import { dayLabel, listNames, numberWord, roman } from '../shared/words.ts';
 import {
   Candle, Coin, DaggerIcon, Moon, Portrait, PortraitGrid, RoundTable, ShieldIcon, Slate, TallyMarks, TimerRing, Wordmark,
 } from './parts.tsx';
+import { BanquetArt, Castle, Cloak, CoinHoard, Divider, Frame, LanternArt, QuizArt, SnuffedArt } from './art.tsx';
 import { Snow } from './Snow.tsx';
 import { sound } from './sound.ts';
 
@@ -32,6 +33,16 @@ export function Display() {
 
   useEffect(() => { document.title = state ? `${state.title} · TV` : 'The Traitors · TV'; }, [state?.title]);
 
+  // A kiosk browser starts without a click: start the sound at once (kiosk flags usually allow it),
+  // and resume it on the first touch or key press in case the browser held it back.
+  useEffect(() => {
+    if (params.has('autostart')) sound.start();
+    const resume = () => { if (params.has('autostart')) sound.start(); };
+    window.addEventListener('pointerdown', resume);
+    window.addEventListener('keydown', resume);
+    return () => { window.removeEventListener('pointerdown', resume); window.removeEventListener('keydown', resume); };
+  }, []);
+
   const start = () => {
     setStarted(true);
     sound.start();
@@ -42,6 +53,14 @@ export function Display() {
     : state.phase === 'night' || (state.phase === 'selection' && state.step !== 'unmask') ? 'night'
       : state.phase === 'roundtable' || state.phase === 'endgame' || state.phase === 'finale' ? 'tension' : 'day';
   useEffect(() => { sound.setMood(mood); }, [mood]);
+
+  // The theme plays at the title and over the closing credits.
+  const themeNow = !!state && started && state.theme.on
+    && ((state.phase === 'welcome' && state.step === 'title') || (state.phase === 'finale' && state.step === 'credits'));
+  const track = state?.theme.track ?? null;
+  useEffect(() => {
+    if (themeNow) sound.theme(track); else sound.stopTheme();
+  }, [themeNow, track]);
 
   return (
     <div className={`tv phase-${state?.phase ?? 'loading'} step-${state?.step ?? ''}`} onClick={started ? undefined : start}
@@ -120,7 +139,41 @@ function Screen({ state: s, offset }: { state: DisplayState; offset: MutableRefO
     case 'endgame': body = <Endgame s={s} left={left} />; break;
     case 'finale': body = <Finale s={s} />; break;
   }
-  return <main className="screen" key={key}>{body}</main>;
+  const scene = sceneFor(s);
+  const photo = scene && s.scenes[scene.key];
+  return (
+    <main className="screen" key={key}>
+      {photo && <div className={`scene ${scene.tone} ${scene.dim ? 'dim' : ''} ${scene.hero ? 'hero' : ''} ${scene.deep ? 'deep' : ''}`} style={{ backgroundImage: `url("${photo}")` }} />}
+      {body}
+    </main>
+  );
+}
+
+/** Which room of the house belongs behind this screen, if any. */
+function sceneFor(s: DisplayState): { key: SceneKey; tone: 'night' | 'warm'; dim?: boolean; hero?: boolean; deep?: boolean } | null {
+  switch (s.phase) {
+    case 'lobby': return { key: 'front', tone: 'night', dim: s.players.length > 0 };
+    case 'welcome': return s.step === 'title' ? { key: 'front', tone: 'night', hero: true } : null;
+    case 'selection':
+      if (s.step === 'unmask') return null;
+      return s.step === 'meet' ? { key: 'den', tone: 'night', deep: true } : { key: 'garden', tone: 'night' };
+    case 'breakfast': return { key: 'kitchen', tone: 'warm', dim: s.step === 'gather' };
+    case 'mission': return ['intro', 'result', 'hunt', 'found'].includes(s.step) ? { key: 'games', tone: 'warm', dim: s.step !== 'intro' } : null;
+    case 'roundtable': return ['gather', 'discuss', 'write'].includes(s.step) ? { key: 'lounge', tone: 'warm', dim: true } : null;
+    case 'night': return s.step === 'traitors' ? { key: 'den', tone: 'night', deep: true } : { key: 'garden', tone: 'night' };
+    case 'endgame': return s.step === 'ask' ? { key: 'lounge', tone: 'warm', dim: true } : null;
+    case 'finale':
+      if (s.step === 'credits') return { key: 'front', tone: 'night', dim: true };
+      return s.step === 'result' && s.winner === 'faithful' ? { key: 'front', tone: 'night' } : null;
+  }
+  return null;
+}
+
+/** The drawn house, unless a photo of the house is already behind this screen. */
+function Scenery({ s, tone, className }: { s: DisplayState; tone: 'night' | 'dawn' | 'dusk'; className: string }) {
+  const scene = sceneFor(s);
+  if (scene && s.scenes[scene.key]) return null;
+  return <Castle tone={tone} className={className} />;
 }
 
 const playing = (s: DisplayState) => s.players.filter((p) => p.fate === 'playing');
@@ -129,10 +182,11 @@ const byId = (s: DisplayState, id: string | null | undefined) => s.players.find(
 function Lobby({ s }: { s: DisplayState }) {
   return (
     <div className="lobby">
+      <Scenery s={s} tone="dusk" className={`scenery ${s.players.length ? 'faint' : ''}`} />
       <div className="lobby-head"><Wordmark size={s.players.length ? 0.9 : 1.35} subtitle={s.subtitle || undefined} /></div>
       {s.players.length > 0 && (
         <div className="lobby-players">
-          <Label>{numberWord(s.players.length)} {s.players.length === 1 ? 'guest has' : 'guests have'} arrived at the castle</Label>
+          <Label>{numberWord(s.players.length)} {s.players.length === 1 ? 'guest has' : 'guests have'} arrived at {s.venue || 'the castle'}</Label>
           <PortraitGrid players={s.players} boxW={1720} boxH={560} />
         </div>
       )}
@@ -144,7 +198,9 @@ function Welcome({ s }: { s: DisplayState }) {
   if (s.step === 'title') {
     return (
       <div className="centre welcome-title">
+        <Scenery s={s} tone="night" className="scenery rise" />
         <Wordmark size={1.45} subtitle={s.subtitle || undefined} />
+        {s.venue && <p className="venue">Live from {s.venue}</p>}
         <p className="whisper">Friends. Family. And Traitors.</p>
       </div>
     );
@@ -155,9 +211,11 @@ function Welcome({ s }: { s: DisplayState }) {
     <>
       <TopBar s={s} />
       <div className="rule">
+        <Frame />
+        {card?.title === 'The Traitors' && <Cloak className="cloak-behind" />}
         <div className="rule-num">{roman(s.slide + 1)}</div>
         <h1>{card?.title}</h1>
-        <div className="rule-line" />
+        <Divider />
         <p>{card?.body}</p>
         <div className="dots">{cards.map((_, i) => <i key={i} className={i === s.slide ? 'on' : ''} />)}</div>
       </div>
@@ -167,15 +225,17 @@ function Welcome({ s }: { s: DisplayState }) {
 
 function Selection({ s, left }: { s: DisplayState; left: number | null }) {
   const big: Record<string, [string, string]> = {
-    blindfolds: ['Blindfolds on', 'Sit still. Say nothing. If you feel a hand on your shoulder, you are a Traitor.'],
-    tap: ['The Traitors are being chosen', ''],
-    meet: ['Traitors, look up', 'Look around the room. These are your fellow Traitors.'],
-    hide: ['Traitors, eyes closed', ''],
-    unmask: ['Blindfolds off', `${numberWord(s.traitorCount)} ${s.traitorCount === 1 ? 'Traitor walks' : 'Traitors walk'} among you.`],
+    blindfolds: ['Blindfolds on', 'Everyone, players and audience. Sit still and say nothing. If you feel a hand on your shoulder, you are a Traitor.'],
+    tap: ['The Traitors are being chosen', 'Blindfolds stay on. Not a sound.'],
+    meet: ['Traitors, lift your blindfolds', 'Look around the room. These are your fellow Traitors. Everyone else, blindfolds stay on.'],
+    hide: ['Traitors, blindfolds back on', 'Quickly, and quietly.'],
+    unmask: ['Blindfolds off', `${numberWord(s.traitorCount)} ${s.traitorCount === 1 ? 'Traitor walks' : 'Traitors walk'} among you. If nobody touched your shoulder, you are Faithful.`],
   };
   const [h, sub] = big[s.step] ?? ['', ''];
   return (
     <div className={`centre instruction ${s.step === 'unmask' ? 'unmask' : 'dark'}`}>
+      {s.step !== 'unmask' && <Scenery s={s} tone="night" className="scenery faint" />}
+      {s.step === 'meet' && <><Cloak className="cloak-side left" /><Cloak className="cloak-side right" /></>}
       {s.step === 'tap' && <Candle height={360} />}
       <Label>The Selection</Label>
       <h1>{h}</h1>
@@ -190,6 +250,7 @@ function Breakfast({ s }: { s: DisplayState }) {
     return (
       <>
         <TopBar s={s} />
+        <Scenery s={s} tone="dawn" className="scenery faint" />
         <div className="breakfast">
           <Label>Breakfast</Label>
           <h1 className="title">Who made it through the night?</h1>
@@ -203,12 +264,14 @@ function Breakfast({ s }: { s: DisplayState }) {
     <>
       <TopBar s={s} />
       <div className="centre breakfast-reveal">
+        {dead.length > 0 && <SnuffedArt />}
         <Label>Last night</Label>
         {dead.length ? (
           <>
             <div className="victims">{dead.map((p) => <Portrait key={p.id} p={p} w={dead.length > 1 ? 300 : 360} />)}</div>
             <h1>{listNames(dead.map((p) => p.name))} {dead.length > 1 ? 'were' : 'was'} murdered</h1>
             {s.foiled > 0 && <p className="note"><ShieldIcon /> A second victim was saved by the Shield.</p>}
+            <p className="howto">Please leave the table and join the audience. Watch, but say nothing at the round table.</p>
           </>
         ) : (
           <>
@@ -244,6 +307,7 @@ function Mission({ s, left }: { s: DisplayState; left: number | null }) {
     case 'intro':
       body = (
         <div className="centre mission-intro">
+          {m.kind === 'quiz' ? <QuizArt /> : m.kind === 'memory' ? <BanquetArt /> : <LanternArt />}
           <Label>Today’s mission</Label>
           <h1 className="mission-name">{m.name}</h1>
           <p className="blurb">{m.blurb}</p>
@@ -261,6 +325,9 @@ function Mission({ s, left }: { s: DisplayState; left: number | null }) {
             <Label>Question {numberWord(q.number)} of {numberWord(q.of)}</Label>
             {s.step === 'question' && <TimerRing timer={s.timer} left={left} size={150} />}
           </div>
+          {q.number === q.of && m.prize !== 'none' && (
+            <div className="race">{m.prize === 'shield' ? <ShieldIcon /> : <DaggerIcon />}The last question is a race. First to shout the right answer wins the {m.prize === 'shield' ? 'Shield' : 'Dagger'}.</div>
+          )}
           <h1 className="quiz-q">{q.q}</h1>
           <ol className={`quiz-options n${q.options.length}`}>
             {q.options.map((o, i) => (
@@ -292,6 +359,9 @@ function Mission({ s, left }: { s: DisplayState; left: number | null }) {
               <h1 className="title">
                 {s.step === 'memorise' ? 'Memorise the banquet' : s.step === 'recall' ? 'Write down everything you remember' : 'The banquet'}
               </h1>
+              <p className="howto">
+                {s.step === 'memorise' ? 'Watch closely. Don’t write anything yet.' : s.step === 'recall' ? 'Everyone writes their own list. No copying, no conferring.' : 'One coin for every item anyone remembered. Longest correct list wins the prize.'}
+              </p>
             </div>
             {s.step !== 'score' && <TimerRing timer={s.timer} left={left} size={150} />}
             {s.step === 'score' && m.recalled !== null && <div className="recalled"><b>{m.recalled}</b> of {m.itemCount} remembered</div>}
@@ -317,6 +387,7 @@ function Mission({ s, left }: { s: DisplayState; left: number | null }) {
               <div className="hunt-text">
                 <Label>{m.name}</Label>
                 <h1>The search is on</h1>
+                <p className="howto">Search the room. Shout when you find it.</p>
                 <TimerRing timer={s.timer} left={left} size={190} />
               </div>
             </>
@@ -335,7 +406,8 @@ function Mission({ s, left }: { s: DisplayState; left: number | null }) {
         <div className="centre mission-result">
           <Label>Mission complete</Label>
           <h1 className="mission-name">{m.name}</h1>
-          <div className="earned"><Coin size={1} /> <span>+{m.earned}</span></div>
+          <CoinHoard />
+          <div className="earned"><span>+{m.earned}</span></div>
           <p className="pot-now">The pot now stands at <b>{s.pot}</b> {s.coinName}</p>
           {m.prizeWon && (
             <div className="claimed">
@@ -362,12 +434,13 @@ function Table({ s, left }: { s: DisplayState; left: number | null }) {
         <TopBar s={s} />
         <RoundTable players={seated} dim={cand ? (p) => !cand.includes(p.id) : undefined}>
           <Label>{heading}</Label>
-          {s.step === 'gather' && <h1 className="rt-head">Take your seats</h1>}
-          {s.step === 'discuss' && <><h1 className="rt-head small">Who do you trust?</h1><TimerRing timer={s.timer} left={left} size={180} /></>}
+          {s.step === 'gather' && <><h1 className="rt-head">Take your seats</h1><p className="rt-howto">Sit where you see your face. Slates are shown in this order.</p></>}
+          {s.step === 'discuss' && <><h1 className="rt-head small">Who do you trust?</h1><p className="rt-howto">Accuse, defend, question. The audience stays silent.</p><TimerRing timer={s.timer} left={left} size={160} /></>}
           {s.step === 'write' && (
             <>
               <h1 className="rt-head small">{t.ballot > 1 ? 'Revote: choose between them' : 'Write one name'}</h1>
-              <TimerRing timer={s.timer} left={left} size={180} />
+              <p className="rt-howto">{t.ballot > 1 ? 'Those tied do not vote. Keep your slate hidden.' : 'Not your own. Keep your slate hidden until your name is called.'}</p>
+              <TimerRing timer={s.timer} left={left} size={160} />
             </>
           )}
         </RoundTable>
@@ -401,6 +474,7 @@ function Table({ s, left }: { s: DisplayState; left: number | null }) {
               <div className="reveal-wait">
                 <Label>{t.ballot > 1 ? 'The revote' : 'The vote'}</Label>
                 <h1>Reveal your slates</h1>
+                <p className="howto">When your name is called, turn your slate round and say why.</p>
               </div>
             )}
             <div className="reveal-next">
@@ -449,35 +523,41 @@ function Table({ s, left }: { s: DisplayState; left: number | null }) {
         <Portrait p={{ ...b, fate: 'playing', role: null }} w={380} label={false} />
         <h1 className="name">{b.name}</h1>
         <p className="verdict-line">You have been banished.</p>
-        <p className="ask">Please tell the round table who you are.</p>
+        <p className="ask">Please stand, and tell the round table who you are.</p>
       </div>
     );
   }
-  return <RoleReveal p={b} role={t.role!} />;
+  return <RoleReveal p={b} role={t.role!} after={`${b.name}, please join the audience.`} />;
 }
 
-function RoleReveal({ p, role, line }: { p: PublicPlayer; role: 'faithful' | 'traitor'; line?: string }) {
+function RoleReveal({ p, role, line, after }: { p: PublicPlayer; role: 'faithful' | 'traitor'; line?: string; after?: string }) {
   return (
     <div className={`centre role-reveal ${role}`}>
+      {role === 'traitor' && <Cloak className="cloak-behind" />}
       <Portrait p={{ ...p, fate: 'playing' }} w={300} mark={null} label={false} />
       <div className="who">{line ?? p.name}</div>
       <div className="iam">was</div>
       <h1 className="role-word">{role === 'traitor' ? 'A Traitor' : 'Faithful'}</h1>
+      {after && <p className="howto after">{after}</p>}
     </div>
   );
 }
 
 function Night({ s }: { s: DisplayState }) {
   const text: Record<string, [string, string]> = {
-    fall: ['Night falls', s.doubleMurder ? 'Blindfolds on, everyone. Tonight, the Traitors will murder twice.' : 'Blindfolds on, everyone.'],
-    traitors: ['Traitors, wake', 'Without a sound, choose your victim.'],
-    sleep: ['Traitors, sleep', 'Everyone may remove their blindfolds. Goodnight.'],
+    fall: ['Night falls', s.doubleMurder ? 'Blindfolds on, everyone. Tonight, the Traitors will murder twice.' : 'Blindfolds on, everyone, players and audience.'],
+    traitors: ['Traitors, lift your blindfolds', s.doubleMurder
+      ? 'Without a sound, point at two Faithful. Keep pointing until you all agree.'
+      : 'Without a sound, point at the Faithful you want to murder. Keep pointing until you all agree.'],
+    sleep: ['It is done', 'Traitors, blindfolds back on. Then everyone may take theirs off. Sleep well.'],
   };
   const [h, sub] = text[s.step] ?? ['', ''];
   return (
     <div className="night">
       <Moon />
+      <Scenery s={s} tone="night" className="scenery" />
       <div className="mist" />
+      {s.step === 'traitors' && <><Cloak className="cloak-side left" /><Cloak className="cloak-side right" /></>}
       <div className="centre instruction dark">
         <Label>{dayLabel(s.day, s.finalDay)} · Night</Label>
         <h1>{h}</h1>
@@ -494,9 +574,11 @@ function Endgame({ s, left }: { s: DisplayState; left: number | null }) {
       <>
         <TopBar s={s} />
         <div className="centre endgame-ask">
+          <Frame />
           <Label>The Endgame</Label>
           <div className="choice"><span>End the game</span><em>or</em><span>Banish again</span></div>
           <p>If you believe every Traitor is gone, end the game. If you fear one remains, banish again.</p>
+          {s.step === 'write' && <p className="howto">Write <b>End</b> or <b>Banish</b> on your slate. Keep it hidden until your name is called.</p>}
           {s.step === 'write' ? <TimerRing timer={s.timer} left={left} size={170} /> : <p className="small">{seated.length > 1 ? (s.endgameRule === 'majority' ? 'To end the game, a majority of you must agree.' : 'To end the game, all of you must agree.') : ''}</p>}
         </div>
       </>
@@ -509,6 +591,7 @@ function Endgame({ s, left }: { s: DisplayState; left: number | null }) {
         <TopBar s={s} />
         <div className="endgame-reveal">
           <Label>End, or banish?</Label>
+          <p className="howto">When your name is called, turn your slate round.</p>
           <div className="end-grid">
             {seated.map((p) => (
               <div key={p.id} className={`end-cell ${s.endNext === p.id ? 'next' : ''}`}>
@@ -548,7 +631,7 @@ function Finale({ s }: { s: DisplayState }) {
               <RoleReveal p={lp} role={latest.role} />
             </div>
           ) : (
-            <div className="centre"><Label>The final reveal</Label><h1 className="title">Who are you, really?</h1></div>
+            <div className="centre"><Label>The final reveal</Label><h1 className="title">Who are you, really?</h1><p className="howto">One at a time, stand when your name is called.</p></div>
           )}
           <div className="finale-row">
             {finalists.map((p) => <Portrait key={p.id} p={p} w={finalists.length > 8 ? 110 : 140} mark={roles.get(p.id) ?? null} glow={p.id === latest?.id} />)}
@@ -564,6 +647,7 @@ function Finale({ s }: { s: DisplayState }) {
       <>
         <TopBar s={s} />
         <div className={`centre result ${traitors ? 'traitor' : 'faithful'}`}>
+          {traitors ? <><Cloak className="cloak-side left" /><Cloak className="cloak-side right" /></> : <Scenery s={s} tone="dawn" className="scenery faint" />}
           <Label>{traitors ? 'Betrayal' : 'Justice'}</Label>
           <h1 className="win">{traitors ? 'The Traitors win' : 'The Faithful win'}</h1>
           <div className="winners">{winners.map((p) => <Portrait key={p.id} p={p} w={winners.length > 6 ? 150 : 200} mark={null} />)}</div>
@@ -577,9 +661,10 @@ function Finale({ s }: { s: DisplayState }) {
   }
   return (
     <div className="credits">
+      <Scenery s={s} tone="night" className="scenery faint" />
       <Wordmark size={0.7} subtitle={s.subtitle || undefined} />
       <PortraitGrid players={s.players} boxW={1760} boxH={720} />
-      <p className="goodnight">Merry Christmas, and goodnight.</p>
+      <p className="goodnight">Merry Christmas from {s.venue || 'the castle'}, and goodnight.</p>
     </div>
   );
 }

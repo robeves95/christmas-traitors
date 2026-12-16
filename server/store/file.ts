@@ -44,7 +44,7 @@ export class FileStore implements Store {
   async saveUndo(stack: string[]) { this.data.undo = [...stack]; await this.flush(); }
 }
 
-const TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
+const TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 
 export class FileMedia implements MediaStore {
   private dir: string;

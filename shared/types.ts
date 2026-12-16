@@ -49,6 +49,8 @@ export interface Mission {
   seconds: number;
   questions?: QuizQuestion[];
   items?: string[];
+  /** Set once the facilitator changes it. Unchanged ready-made missions follow the latest version. */
+  edited?: boolean;
 }
 
 export interface Config {
@@ -71,6 +73,10 @@ export interface Config {
   coinName: string;
   snow: boolean;
   ambience: boolean;
+  /** Theme music at the title and the closing credits. */
+  theme: boolean;
+  /** The name of the house the game is played in, e.g. Fordyce Castle. */
+  venue: string;
 }
 
 export type Phase =
@@ -171,6 +177,9 @@ export interface HostSettings {
   /** Portrait of the host shown on the TV while speaking. */
   image: string | null;
   imageAt?: number;
+  /** A theme track the family owns, played in place of the built-in theme. */
+  theme?: string | null;
+  themeAt?: number;
   /** Generated speech, keyed by a hash of text + voice + model. */
   audio: Record<string, AudioEntry>;
   /** Lines the facilitator has rewritten, keyed by line id. */
@@ -232,6 +241,17 @@ export interface HostCue {
   text: string;
 }
 
+/** Rooms of the house that can have a photo, and where each one appears on the TV. */
+export const SCENES = [
+  { key: 'front', name: 'The front of the house', use: 'the title, the lobby and the credits' },
+  { key: 'garden', name: 'The garden at night', use: 'the selection and the night' },
+  { key: 'den', name: 'The Traitors’ den', use: 'whenever the Traitors open their eyes' },
+  { key: 'kitchen', name: 'The kitchen', use: 'breakfast' },
+  { key: 'games', name: 'The games room', use: 'the missions' },
+  { key: 'lounge', name: 'The lounge', use: 'the round table' },
+] as const;
+export type SceneKey = (typeof SCENES)[number]['key'];
+
 export interface DisplayState {
   serverTime: number;
   title: string;
@@ -240,6 +260,11 @@ export interface DisplayState {
   traitorCount: number;
   snow: boolean;
   ambience: boolean;
+  /** Theme music: on or off, and the family's own track if one was uploaded (else the built-in one). */
+  theme: { on: boolean; track: string | null };
+  venue: string;
+  /** Photos of the house, by room, shown darkened behind the screens they belong to. */
+  scenes: Partial<Record<SceneKey, string>>;
   phase: Phase;
   step: string;
   day: number;

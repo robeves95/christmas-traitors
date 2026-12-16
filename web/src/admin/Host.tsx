@@ -19,6 +19,7 @@ export function HostTab() {
   const [key, setKey] = useState('');
   const [say, setSay] = useState('');
   const img = useRef<HTMLInputElement>(null);
+  const music = useRef<HTMLInputElement>(null);
   const h = s.host;
 
   const load = () => api<HostView>('GET', '/admin/host').then(setView).catch((e) => toast(e.message));
@@ -37,6 +38,11 @@ export function HostTab() {
   const uploadImage = async (f: File | undefined) => {
     if (!f) return;
     try { await apiBytes('PUT', '/admin/host/image', f, f.type || 'image/jpeg'); refresh(); } catch (e) { toast((e as Error).message); }
+  };
+  const uploadTheme = async (f: File | undefined) => {
+    if (!f) return;
+    toast('Uploading…');
+    try { await apiBytes('PUT', '/admin/host/theme', f, f.type || 'application/octet-stream'); refresh(); toast('Theme saved.'); } catch (e) { toast((e as Error).message); }
   };
   const p = view?.prepare;
 
@@ -94,6 +100,21 @@ export function HostTab() {
           {h.image && <button className="btn ghost" onClick={() => act('DELETE', '/host/image')}>Remove</button>}
           <input ref={img} type="file" accept="image/*" hidden onChange={(e) => uploadImage(e.target.files?.[0])} />
         </div>
+      </Section>
+
+      <Section title="Theme music">
+        <p className="hint">
+          The TV plays a theme at the title and over the closing credits. The built-in one is an original piece, made in the browser:
+          brooding strings, timpani and sleigh bells. To use a track of your own instead (one you own, or have bought), upload it
+          here as MP3, M4A, OGG or WAV, up to 20 MB. Switch the theme off on the Plan tab.
+        </p>
+        <div className="row">
+          <span className="grow">{h.theme ? 'Playing your own track' : 'Playing the built-in theme'}</span>
+          <button className="btn" onClick={() => music.current?.click()}>{h.theme ? 'Replace track' : 'Upload a track'}</button>
+          {h.theme && <button className="btn ghost" onClick={() => act('DELETE', '/host/theme')}>Use the built-in theme</button>}
+          <input ref={music} type="file" accept="audio/*" hidden onChange={(e) => { void uploadTheme(e.target.files?.[0]); e.target.value = ''; }} />
+        </div>
+        {h.theme && <audio className="theme-preview" controls src={h.theme} preload="none" />}
       </Section>
 
       <Section title="Say something now">

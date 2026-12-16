@@ -15,6 +15,7 @@ export default defineConfig({
         home: resolve(import.meta.dirname, 'web/index.html'),
         display: resolve(import.meta.dirname, 'web/display/index.html'),
         admin: resolve(import.meta.dirname, 'web/admin/index.html'),
+        print: resolve(import.meta.dirname, 'web/print/index.html'),
       },
     },
   },

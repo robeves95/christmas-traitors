@@ -334,3 +334,108 @@ h1 { margin: 0; font-weight: 500; }
 .host-wave i:nth-child(2) { animation-delay: -.2s; } .host-wave i:nth-child(3) { animation-delay: -.45s; }
 .host-wave i:nth-child(4) { animation-delay: -.1s; } .host-wave i:nth-child(5) { animation-delay: -.6s; }
 @keyframes wave { 0%, 100% { height: 10px; } 50% { height: 38px; } }
+
+/* ---- how-to lines: the plain instruction under each heading ---- */
+.howto { font: 400 36px/1.35 'Cormorant Garamond', serif; color: var(--cream); opacity: .82; margin: 18px auto 0; max-width: 1300px; text-align: center; letter-spacing: .01em; }
+.howto b { color: var(--gold-hi); font-weight: 600; }
+.memory-head .howto, .hunt-text .howto { text-align: left; margin: 6px 0 0; }
+.rt-howto { font: 400 34px/1.3 'Cormorant Garamond', serif; color: var(--cream); opacity: .78; margin: 4px 0 14px; max-width: 760px; text-align: center; }
+.race { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 0 auto 18px; padding: 12px 30px; border: 1px solid rgba(201, 167, 106, .45); border-radius: 40px; font: 600 30px 'Cormorant SC', serif; letter-spacing: .08em; color: var(--gold-hi); background: rgba(201, 167, 106, .08); width: fit-content; }
+.race .icon { width: 26px; height: 40px; }
+
+.howto.after { animation: rise 1s 2.6s both; font-style: italic; color: var(--mute); }
+.endgame-reveal .howto { margin: 0 auto 26px; }
+
+/* ---- scenery and drawings ---- */
+.castle { position: absolute; left: 0; right: 0; bottom: 0; width: 1920px; height: 420px; pointer-events: none; }
+.castle .body, .castle .trees { fill: #050407; }
+.castle .hill.far { fill: #0d0b10; }
+.castle .hill.near { fill: #060508; }
+.castle .rim { fill: none; stroke: #b9c3d8; stroke-width: 1.1; stroke-linejoin: round; opacity: .28; }
+.castle.dawn .rim { stroke: #e2b07a; opacity: .3; }
+.castle.dusk .rim { stroke: #d9a873; opacity: .22; }
+.castle .drift { fill: #c9ced8; opacity: .08; }
+.castle .pane { fill: #f2c26b; }
+.castle .bars { fill: none; stroke: #2a1d10; stroke-width: 1.6; }
+.castle .door { fill: #120d0a; }
+.castle .timber { fill: none; stroke: #9a7a4e; stroke-width: 1.4; opacity: .16; }
+.castle .bare path { fill: none; stroke: #050407; stroke-linecap: round; }
+.castle.dawn .bare path { stroke: #0c0809; }
+.castle .fairy circle { animation: twinkle 2s ease-in-out infinite; }
+.castle .fairy .l0 { fill: #ffd36e; } .castle .fairy .l1 { fill: #e8564a; } .castle .fairy .l2 { fill: #f4efe1; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.castle .flicker { animation: flicker 3.2s ease-in-out infinite; }
+.castle.dawn .body, .castle.dawn .trees { fill: #0c0809; }
+@keyframes flicker { 0%, 100% { opacity: 1; } 40% { opacity: .72; } 55% { opacity: .95; } 70% { opacity: .6; } }
+.scenery { position: absolute; inset: auto 0 0 0; height: 420px; opacity: .9; pointer-events: none; }
+.scenery.faint { opacity: .45; }
+.scenery.rise { animation: scenery-rise 2.4s ease-out both; }
+@keyframes scenery-rise { from { transform: translateY(40px); opacity: 0; } }
+
+.cloak { width: 340px; height: 510px; filter: drop-shadow(0 0 60px rgba(163, 25, 28, .25)); }
+.cloak .face { fill: #000; }
+.cloak .fold { fill: none; stroke: rgba(255, 255, 255, .05); stroke-width: 2; }
+.cloak .clasp { fill: none; stroke: var(--gold); stroke-width: 2; }
+.cloak-behind { position: absolute; left: 50%; bottom: -40px; transform: translateX(-50%); opacity: .35; width: 700px; height: 1050px; pointer-events: none; }
+.cloak-side { position: absolute; bottom: 0; width: 360px; height: 540px; opacity: .55; pointer-events: none; animation: cloak-in 2.4s ease-out both; }
+.cloak-side.left { left: 70px; }
+.cloak-side.right { right: 70px; transform: scaleX(-1); }
+@keyframes cloak-in { from { opacity: 0; translate: 0 60px; } }
+
+.art { display: block; margin: 0 auto 6px; }
+.art.line path, .art.line circle { fill: none; stroke: var(--gold); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.art.line .thin { stroke-width: 1.3; opacity: .6; }
+.art.line .flame { fill: #f2c26b; stroke: none; filter: drop-shadow(0 0 8px #f2a640); animation: flicker 2.2s ease-in-out infinite; }
+.art.line .halo { fill: rgba(242, 194, 107, .08); stroke: none; }
+.art.snuffed .smoke { stroke: var(--mute); animation: smoke 4s ease-in-out infinite; }
+@keyframes smoke { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: .7; } 100% { opacity: 0; transform: translateY(-12px); } }
+.mission-art { height: 150px; width: auto; margin-bottom: 4px; }
+.hoard { width: 420px; height: 216px; filter: drop-shadow(0 16px 30px rgba(0, 0, 0, .6)); }
+
+.ornate { position: absolute; inset: 0; pointer-events: none; }
+.flourish { position: absolute; width: 120px; height: 120px; }
+.flourish path, .flourish circle { fill: none; stroke: var(--gold-dim); stroke-width: 2; stroke-linecap: round; }
+.flourish .thin { stroke-width: 1; opacity: .7; }
+.flourish.tl { left: 0; top: 0; }
+.flourish.tr { right: 0; top: 0; transform: scaleX(-1); }
+.flourish.bl { left: 0; bottom: 0; transform: scaleY(-1); }
+.flourish.br { right: 0; bottom: 0; transform: scale(-1, -1); }
+.divider { width: 400px; height: 24px; display: block; margin: 14px auto; }
+.divider path { fill: none; stroke: var(--gold); stroke-width: 1.6; }
+.divider .thin { stroke-width: 1; opacity: .6; }
+.divider .berry { fill: var(--blood); stroke: none; }
+/* Scenery sits behind the words on every screen. */
+.scenery, .cloak-behind, .cloak-side { z-index: -1; }
+.breakfast-reveal .snuffed { margin-bottom: -14px; }
+.mission-result .hoard { margin-bottom: -40px; }
+.rule .cloak-behind { opacity: .18; bottom: -120px; }
+.rule .ornate { inset: 60px 120px 70px; }
+.endgame-ask .ornate { inset: 150px 120px 60px; }
+.welcome-title { padding-bottom: 380px; }
+
+/* ---- photos of the house, graded for the night ---- */
+.scene {
+  position: absolute; inset: -2%; z-index: -2; background: center / cover no-repeat;
+  filter: brightness(.72) saturate(.6) contrast(1.08) sepia(.12);
+  animation: scene-in 2.2s ease-out both, kenburns 60s ease-out both;
+}
+.scene::after { content: ''; position: absolute; inset: 0; }
+.scene.night::after {
+  background:
+    linear-gradient(180deg, rgba(6, 10, 26, .55) 0%, rgba(8, 12, 30, .12) 35%, rgba(5, 4, 8, .25) 70%, rgba(5, 4, 6, .9) 100%),
+    radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(3, 3, 6, .7) 100%),
+    rgba(18, 28, 70, .22);
+}
+.scene.warm::after {
+  background:
+    linear-gradient(180deg, rgba(8, 6, 4, .5) 0%, rgba(8, 6, 4, .15) 40%, rgba(5, 4, 3, .85) 100%),
+    radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(4, 3, 2, .8) 100%),
+    rgba(70, 38, 10, .2);
+}
+.scene.hero { filter: brightness(.95) saturate(.8) contrast(1.05); }
+.scene.deep { filter: brightness(.42) saturate(.45) contrast(1.15) sepia(.1); }
+.scene ~ * h1, .scene ~ * .title, .scene ~ * p { text-shadow: 0 2px 18px rgba(0, 0, 0, .85), 0 0 4px rgba(0, 0, 0, .6); }
+.scene.dim { opacity: .55; }
+@keyframes scene-in { from { opacity: 0; } }
+@keyframes kenburns { from { transform: scale(1.08); } to { transform: scale(1); } }
+.venue { font: 500 30px 'Cormorant SC', serif; letter-spacing: .4em; color: var(--gold); margin: -8px 0 0; animation: rise 1.4s 1s both; }
