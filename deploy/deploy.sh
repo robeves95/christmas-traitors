@@ -69,14 +69,16 @@ fi
 
 echo "==> Building and deploying Cloud Run service (scales to zero)"
 # One instance at most: the live game is held in memory and saved to Firestore on every change.
-g run deploy "$SERVICE" --source . --region "$REGION" \
+deploy() { g run deploy "$SERVICE" --source . --region "$REGION" \
   --service-account "$SA" \
   --build-service-account "projects/$PROJECT/serviceAccounts/$BUILD_SA" \
   --allow-unauthenticated --no-invoker-iam-check \
   --min-instances 0 --max-instances 1 \
   --concurrency 250 --cpu 1 --memory 512Mi --timeout 3600 \
   --set-env-vars "MEDIA_BUCKET=$BUCKET,FIRESTORE_PREFIX=tr_" \
-  --set-secrets "ADMIN_PASSWORD=tr-admin-password:latest,SESSION_SECRET=tr-session-secret:latest"
+  --set-secrets "ADMIN_PASSWORD=tr-admin-password:latest,SESSION_SECRET=tr-session-secret:latest"; }
+# New service accounts can take a minute to get their permissions, so a first deploy may need a retry.
+deploy || { [ -z "${DEPLOY_ONLY:-}" ] && echo "    retrying in 60s (new permissions settling)" && sleep 60 && deploy; }
 
 URL=$(g run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')
 echo
