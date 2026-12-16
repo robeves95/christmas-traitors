@@ -1,0 +1,77 @@
+/* The printed kit: A4 portrait, cut along the dotted lines. */
+@page { size: A4 portrait; margin: 0; }
+
+:root { --paper: #f6f0e2; --ink-print: #1c1712; --gold-print: #9a7a3e; --red-print: #8e1b1b; }
+html, body { background: #3a332b; color: var(--ink-print); }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.loading { color: var(--cream); text-align: center; font-size: 24px; margin-top: 40vh; }
+
+.toolbar { max-width: 210mm; margin: 24px auto; color: var(--cream); font-size: 19px; line-height: 1.4; }
+.toolbar h1 { font: 500 40px 'Cormorant Garamond', serif; color: var(--gold-hi); margin: 0 0 6px; }
+.toolbar button {
+  font: 600 18px 'Cormorant SC', serif; letter-spacing: .12em; padding: 10px 28px; margin-top: 6px;
+  background: transparent; color: var(--gold-hi); border: 1px solid var(--gold); border-radius: 3px; cursor: pointer;
+}
+
+.sheet {
+  width: 210mm; height: 297mm; margin: 0 auto 24px; background: var(--paper); box-sizing: border-box;
+  padding: 12mm; overflow: hidden; page-break-after: always; break-after: page;
+}
+.sheet:last-child { page-break-after: auto; break-after: auto; }
+
+.holly { width: 40px; height: 20px; vertical-align: middle; }
+.holly path { fill: none; stroke: var(--gold-print); stroke-width: 1.4; stroke-linejoin: round; }
+.holly .berry { fill: var(--red-print); stroke: none; }
+.divider { width: 70mm; height: 4.5mm; display: block; margin: 3mm auto; }
+.divider path { fill: none; stroke: var(--gold-print); stroke-width: 1.6; }
+.divider .thin { stroke-width: 1; opacity: .7; }
+.divider .berry { fill: var(--red-print); stroke: none; }
+
+/* ---- Shield and Dagger: dark cards, like the show's props ---- */
+.tokens { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10mm; }
+.token {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background: radial-gradient(ellipse at 50% 35%, #2a211a, #0e0b09 75%); color: var(--cream);
+  border: 1.5px dashed #8a7a64; outline: 1px solid var(--gold-dim); outline-offset: -5mm; padding: 12mm 14mm;
+}
+.token .icon { width: 34mm; height: 40mm; }
+.token.dagger .icon { width: 16mm; height: 44mm; }
+.token .icon path, .token .icon circle { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.token .icon .thin { stroke-width: 1; opacity: .6; }
+.t-name { font: 500 13mm/1 'Cormorant Garamond', serif; color: var(--gold-hi); margin: 6mm 0 4mm; }
+.token p { font-size: 4.6mm; line-height: 1.35; margin: 0; }
+.token .t-note { margin-top: 4mm; font-style: italic; color: var(--mute); font-size: 3.8mm; }
+
+/* ---- place cards: fold along the middle, the back half is upside down ---- */
+.tents { display: flex; flex-direction: column; gap: 6mm; }
+.tent { flex: 1; display: flex; flex-direction: column; border: 1px dashed #a89a85; }
+.tent .half { flex: 1; display: flex; align-items: center; justify-content: center; }
+.tent .back { transform: rotate(180deg); }
+.tent .fold { border-top: 1px dotted #c9bca7; }
+.name { text-align: center; }
+.n-seat { font: 600 4.2mm 'Cormorant SC', serif; letter-spacing: .3em; color: var(--gold-print); }
+.n-name { font: 500 21mm/1.05 'Cormorant Garamond', serif; margin: 1.5mm 0; }
+.n-mark { font: 500 3.4mm 'Cormorant SC', serif; letter-spacing: .4em; color: #8a7d6c; }
+
+/* ---- pocket guide: two per page, cut across the middle ---- */
+.guides { display: flex; flex-direction: column; gap: 0; padding: 0; }
+.guide { flex: 1; padding: 9mm 14mm 7mm; border-bottom: 1px dashed #a89a85; font-size: 3.8mm; line-height: 1.32; }
+.guide:last-child { border-bottom: 0; }
+.guide header { text-align: center; margin-bottom: 3mm; }
+.g-the { font: 600 3.6mm 'Cormorant SC', serif; letter-spacing: .5em; color: var(--gold-print); }
+.g-main { font: 600 12mm/1 'Cormorant SC', serif; letter-spacing: .08em; }
+.g-sub { font: 500 4mm 'Cormorant SC', serif; letter-spacing: .25em; color: var(--red-print); display: flex; gap: 3mm; justify-content: center; align-items: center; }
+.g-venue { font: 500 3.4mm 'Cormorant SC', serif; letter-spacing: .35em; color: #8a7d6c; margin-top: 1mm; }
+.g-rules { margin: 0; padding-left: 5mm; columns: 2; column-gap: 8mm; }
+.g-rules li { break-inside: avoid; margin-bottom: 1.6mm; }
+.g-rules b { font-weight: 700; }
+.g-tips { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+.g-tips h3 { font: 600 4.6mm 'Cormorant SC', serif; letter-spacing: .1em; margin: 0 0 1mm; color: var(--gold-print); }
+.g-tips div:last-child h3 { color: var(--red-print); }
+.g-tips ul { margin: 0; padding-left: 4mm; }
+
+@media print {
+  html, body { background: none; }
+  .no-print { display: none; }
+  .sheet { margin: 0; }
+}

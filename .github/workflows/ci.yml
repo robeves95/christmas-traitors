@@ -1,0 +1,66 @@
+# Every push and pull request: typecheck, tests and a production build.
+# On main, once deploy/setup-github.sh has set the GCP_* repo variables, it also deploys to Cloud Run.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity Federation: no stored Google key
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: race-night-app
+  REGION: europe-west2
+  SERVICE: traitors
+  KEEP: 3
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GCP_WIF_PROVIDER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build and deploy to Cloud Run
+        run: DEPLOY_ONLY=1 ./deploy/deploy.sh
+      - name: Keep only the last ${{ env.KEEP }} revisions and images
+        run: |
+          gcloud run revisions list --project "$PROJECT" --region "$REGION" --service "$SERVICE" \
+            --sort-by=~metadata.creationTimestamp --format='value(metadata.name)' \
+            | tail -n +$((KEEP + 1)) | while read -r rev; do
+              gcloud run revisions delete "$rev" --project "$PROJECT" --region "$REGION" --quiet || true
+            done
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT/cloud-run-source-deploy/$SERVICE"
+          gcloud artifacts docker images list "$IMAGE" --include-tags --sort-by=~CREATE_TIME \
+            --format='value(version)' \
+            | tail -n +$((KEEP + 1)) | while read -r digest; do
+              gcloud artifacts docker images delete "$IMAGE@$digest" --delete-tags --quiet || true
+            done
