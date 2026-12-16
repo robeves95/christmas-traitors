@@ -1,0 +1,18 @@
+:root {
+  --ink: #0b0908;
+  --char: #15110f;
+  --panel: #1c1715;
+  --gold: #c9a76a;
+  --gold-hi: #e6cf9c;
+  --gold-dim: #6f5a36;
+  --cream: #eee5d1;
+  --mute: #9a8f7c;
+  --blood: #a3191c;
+  --blood-hi: #d8322f;
+  --holly: #7d1a1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ink); color: var(--cream); }
+body { font-family: 'Cormorant Garamond', Georgia, serif; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
