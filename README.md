@@ -14,8 +14,8 @@ murders every night and a Final where the survivors decide whether to end the ga
 - **The printed kit** (`/print`): Shield and Dagger tokens, place cards and a pocket guide.
 - **The theme**: an original piece made in the browser (strings, timpani, sleigh bells), or a
   track you upload, at the title and the credits.
-- **The host** (optional) speaks every step in a cloned voice through ElevenLabs, with a picture
-  of the host in a gold cameo on screen.
+- **The host** (optional) speaks every step in a cloned voice, made ahead in ElevenLabs, and
+  appears on screen, lip-synced, for the big moments.
 
 Built for about 20 people in one room. Anyone not playing can watch. It runs in roughly 45 to
 55 minutes with three days and a Final, and the Plan tab shows a live estimate for your numbers.
@@ -97,28 +97,53 @@ To deploy automatically on every merge to `main`, run `./deploy/setup-github.sh`
 Workload Identity provider that trusts only this repository's `main` branch, so no keys are stored
 in GitHub. Until then the CI workflow only typechecks, tests and builds.
 
-## The host voice (ElevenLabs)
+## The host (ElevenLabs)
 
 Everything works without it: the phone shows each line under "Say" for the facilitator to read
-out. To have the TV speak:
+out. With it, the TV speaks every step in the host's cloned voice, and for the big moments (the
+welcome, the selection, each murder and banishment, the missions, the endgame and the finale) the
+host appears on screen, cut out and rising from the bottom-right corner, lip-synced to the line.
 
-1. Clone the voice in ElevenLabs (Voices, then Instant Voice Clone, with a minute or two of clean
-   recording).
-2. On the phone, open **Host**, paste an ElevenLabs API key and press **Save**. The key is kept on
-   the server (in Firestore) and is never sent to the TV or back to the phone.
-3. **Load voices**, choose the clone and a model. Eleven v3 understands the delivery tags in the
-   script (`[whispers]`, `[pause]`, `[dramatically]`); other models read the line without them.
-4. Upload the host's picture. It appears in a gold cameo while the host speaks.
-5. Switch the host on, then press **Make all audio** a day or two before. Every line, including
-   each player's name lines, is generated once and cached, so nothing waits on the night and the
-   same line never costs twice. Lines not made in advance are generated just ahead of time during
-   play.
+### Pre-made clips (what we use)
 
-Rewrite any line under **The script**. Words in braces such as `{name}` and `{pot}` are filled in
-during the game. **Say something now** speaks a one-off line, handy for heckling.
+Every line is made ahead, so the night needs no API key and nothing waits on a network call:
 
-Generating audio uses ElevenLabs credits. A full set for 18 players is about 145 clips and
-13,000 characters, so check your plan's allowance before pressing Make all audio.
+1. **The script is fixed.** Lines that would name a player or a number (who was murdered, who was
+   banished, the pot) are written without them: the TV shows the name, photo and pot at the same
+   moment. So one clip serves every player, and **Host → The host's clips** lists exactly 104
+   lines for the default plan, about 25 of them big moments.
+2. **Voice:** each line is generated once in ElevenLabs with the cloned voice (Eleven v4, which
+   understands the `[whispers]`, `[pause]` and `[dramatically]` tags).
+3. **Video (big moments only):** the host's photo is placed on chroma green (`#00B140`) and
+   animated with HeyGen Avatar 6 Turbo at 1080p from the line's audio. The green is keyed out
+   locally, which is free, unlike a background-removal model:
+
+   ```sh
+   ffmpeg -i in.mp4 -vf "chromakey=0x00AF3F:0.13:0.06,despill=type=green:mix=0.6:expand=0.05,scale=816:-2,format=yuva420p" \
+     -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 34 -row-mt 1 -deadline good -cpu-used 4 -auto-alt-ref 0 \
+     -c:a libopus -b:a 128k out.webm
+   ```
+
+   That gives a transparent WebM with the host's voice, about 0.2 MB a second.
+4. **Upload:** on **Host → The host's clips**, each line has *Upload voice* and *Upload video*
+   (WebM for a cut-out; an MP4 shows in a gold frame instead). A clip is matched to its line by the
+   line's exact words. A new voice drops that line's video, because it would no longer lip-sync.
+5. Upload the host's picture (a head-and-shoulders cut-out works best). It shows in a gold cameo
+   while a line with no video plays.
+6. Switch the host on. The TV fetches all the videos into memory once it is started, so each big
+   moment starts instantly.
+
+Costs on the night we made them: about 0.5 credits a character for the voice (around 6,000 for
+the whole script) and about 310 credits a second for the lip-sync (around 80,000 for four minutes
+of big moments). **Rewriting a line, renaming the house or changing the number of Traitors changes
+the words, so the affected clips stop matching and need making again.**
+
+### Live voice (optional)
+
+With an API key and a voice under **Live voice**, any line that has no clip (a rewritten one, or
+**Say something now**) is generated on the fly, just ahead of time. **Make live audio ahead**
+makes those in advance. The key is kept on the server (in Firestore) and is never sent to the TV
+or back to the phone.
 
 ## The castle and the theme
 

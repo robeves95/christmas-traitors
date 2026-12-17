@@ -34,8 +34,9 @@ each step. The TV does the talking; the facilitator's phone moves it on and keep
 3. **Missions.** The Yuletide Quiz, the Banquet and the Hidden Shield are ready to go. *Family
    Secrets* is a blank quiz for questions only your family can answer: write it in **Missions**
    and swap it into the plan if you like.
-4. **Host.** If you are using the ElevenLabs voice, follow the steps in the README and press
-   **Make all audio** once the players are in (each player's name lines are made too).
+4. **Host.** Open **Host → The host's clips**: it should say every line is voiced and every big
+   moment filmed. Switch the host on. Don't rewrite lines, rename the house or change the number
+   of Traitors after this: the clips would stop matching (they fall back to the "Say" line).
 5. **The castle.** Under **Plan → The castle**, check the name of the house (Fordyce Castle) and
    add a photo for each room: the front of the house, the garden at night, the Traitors' den, the
    kitchen, the games room and the lounge. Ordinary daytime photos are fine; the TV darkens and
@@ -55,8 +56,8 @@ The big gold button at the bottom always does the next thing, and its label says
 is greyed out, the line above it says what it is waiting for (usually something only you can
 enter, such as the Traitors or the night's victim). The arrow beside it undoes the last change.
 
-At the top of the **Game** tab, **Say** shows the host's current line. Without the ElevenLabs
-voice, read it out. Timers on the TV can be extended by 30 seconds or ended early from the same
+At the top of the **Game** tab, **Say** shows the host's current line. If the host is off, or a
+line has no clip, read it out. Timers on the TV can be extended by 30 seconds or ended early from the same
 card.
 
 Anything secret on the phone is hidden behind a *tap to reveal* panel, so it is safe to hold the
