@@ -232,13 +232,11 @@ export interface ScriptLine {
 
 /** Every distinct thing the host can say tonight, in running order, each once. */
 export function script(db: DB, salt = ''): ScriptLine[] {
-  const planned = new Set(db.config.missionPlan);
-  const intros = new Set(db.missions.filter((m) => planned.has(m.id)).map((m) => render(db, { id: 'mission.intro', vars: { mission: m.name, blurb: m.blurb } })));
   const seen = new Map<string, ScriptLine>();
   for (const ref of allLines(db, 'all')) {
     const text = render(db, ref);
     if (!text) continue;
-    const video = VIDEO_LINES.has(ref.id) && (ref.id !== 'mission.intro' || intros.has(text));
+    const video = VIDEO_LINES.has(ref.id); // every mission's intro, so the plan can change on the night
     const have = seen.get(text);
     if (have) { have.video ||= video; continue; }
     seen.set(text, { key: clipKey(text, salt), id: ref.id, label: LINES[ref.id]?.label ?? ref.id, text, video });
