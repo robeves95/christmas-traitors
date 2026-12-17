@@ -29,6 +29,8 @@ const admin = async (method: string, p: string, body?: unknown) => {
   return r.data;
 };
 const next = () => admin('POST', '/next');
+const put = (p: string, type: string, body: BodyInit) =>
+  fetch(`${base}/api/admin${p}`, { method: 'PUT', headers: { 'Content-Type': type, Authorization: `Bearer ${token}` }, body });
 const pub = async () => (await call<DisplayState>('GET', '/api/public/state', undefined, false)).data;
 
 async function start() {
@@ -87,8 +89,6 @@ describe('the API', () => {
   });
 
   it('shows photos of the house by room, and takes a theme track', async () => {
-    const put = (p: string, type: string, body: BodyInit) =>
-      fetch(`${base}/api/admin${p}`, { method: 'PUT', headers: { 'Content-Type': type, Authorization: `Bearer ${token}` }, body });
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)]);
     assert.equal((await put('/scenes/kitchen', 'image/jpeg', jpeg)).status, 200);
     assert.equal((await put('/scenes/cellar', 'image/jpeg', jpeg)).status, 404, 'only known rooms');
@@ -117,6 +117,47 @@ describe('the API', () => {
     assert.ok(s.host.cue?.url.startsWith('/media/audio/'), 'the welcome line is cued');
     assert.match(s.host.cue!.text, /welcome to Fordyce Castle/, 'the house is named');
     assert.ok(spoken.some((t) => t.startsWith('The Faithful.')), 'the first rules card was made ahead of time');
+  });
+
+  it('plays pre-made clips: voice, and video for the big moments', async () => {
+    type Line = { key: string; id: string; text: string; video: boolean; audio: string | null; videoUrl: string | null };
+    const script = async () => (await call<{ lines: Line[]; unused: number }>('GET', '/api/admin/host/script')).data.lines;
+    let lines = await script();
+    const line = lines.find((l) => l.id === 'roundtable.role.traitor')!;
+    assert.ok(line.video, 'a big moment is filmed');
+    assert.doesNotMatch(line.text, /\{|undefined/, 'and names nobody');
+    assert.equal(lines.filter((l) => l.id === 'roundtable.role.traitor').length, 1, 'one clip serves every player');
+    assert.ok(lines.some((l) => l.id === 'welcome.rules' && !l.video), 'rules are voice only');
+
+    const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(400, 7)]);
+    assert.equal((await put(`/host/clips/${line.key}/video`, 'video/webm', webm)).status, 409, 'the voice comes first');
+    assert.equal((await put('/host/clips/nope/audio', 'audio/mpeg', Buffer.concat([Buffer.from('ID3'), Buffer.alloc(100)]))).status, 404);
+    assert.equal((await put(`/host/clips/${line.key}/audio`, 'audio/mpeg', Buffer.concat([Buffer.from('ID3'), Buffer.alloc(100)]))).status, 200);
+    assert.equal((await put(`/host/clips/${line.key}/video`, 'video/webm', Buffer.from('not a video at all'))).status, 400);
+    assert.equal((await put(`/host/clips/${line.key}/video`, 'video/webm', webm)).status, 200);
+    lines = await script();
+    const got = lines.find((l) => l.key === line.key)!;
+    assert.match(got.videoUrl!, /^\/media\/clips\/.*\.webm/);
+
+    let s = await pub();
+    assert.deepEqual(s.host.preload, [got.videoUrl], 'the TV fetches the videos ahead');
+    const part = await fetch(base + got.videoUrl!, { headers: { Range: 'bytes=0-9' } });
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get('content-range'), `bytes 0-9/${webm.length}`);
+    assert.equal((await part.arrayBuffer()).byteLength, 10);
+
+    const before = spoken.length;
+    await admin('POST', '/host/say', { text: line.text });
+    s = await pub();
+    assert.equal(s.host.cue?.url, got.audio);
+    assert.equal(s.host.cue?.video, got.videoUrl);
+    assert.equal(spoken.length, before, 'a clip needs no live speech');
+
+    // New voice: the old video no longer matches it.
+    await put(`/host/clips/${line.key}/audio`, 'audio/mpeg', Buffer.concat([Buffer.from('ID3'), Buffer.alloc(120)]));
+    assert.equal((await script()).find((l) => l.key === line.key)!.videoUrl, null);
+    await admin('DELETE', `/host/clips/${line.key}`);
+    assert.equal((await script()).find((l) => l.key === line.key)!.audio, null);
   });
 
   it('keeps roles secret from the TV while the facilitator sees them', async () => {

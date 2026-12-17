@@ -139,3 +139,12 @@ details[open] summary { margin-bottom: 8px; }
   background: #1a1513 center / cover no-repeat; color: var(--mute); font-size: 12px; cursor: pointer;
 }
 .theme-preview { width: 100%; margin-top: 10px; }
+
+/* the host's clips */
+.clip-summary { margin: 4px 0 12px; }
+.clip { border-top: 1px solid var(--line, rgba(255,255,255,.1)); padding: 10px 0; }
+.clip.missing .clip-state { color: var(--bad, #e66); }
+.clip.ready .clip-state { color: var(--gold, #c9a227); }
+.clip .tag { margin-left: 8px; font-size: 11px; vertical-align: middle; }
+.clip-text { font-size: 13px; opacity: .8; margin: 4px 0 8px; }
+.clip-preview { width: 160px; aspect-ratio: 4 / 5; background: #050; border-radius: 4px; }
