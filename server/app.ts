@@ -10,7 +10,7 @@ import {
   markAnswer, nextStep, player, randomTraitors, resetGame, RuleError, setFound, setPrize, setRecalled, setTraitors,
   setVictims, undoEndVote, undoVote, type DB,
 } from './engine.ts';
-import { allLines, audioKey, LINES, lineFor, listVoices, MODELS, render, speak, stripTags } from './host.ts';
+import { allLines, audioKey, clipKey, LINES, lineFor, listVoices, MODELS, render, script, speak, stripTags } from './host.ts';
 import type { MediaStore, Store } from './store/types.ts';
 
 export interface AppOptions {
@@ -126,7 +126,13 @@ export async function createApp(opts: AppOptions) {
   let cueStep = '';
   const generating = new Map<string, Promise<string | null>>();
   const tts = opts.tts ?? ((text: string) => speak(db.secrets.elevenLabsKey, db.host.voiceId, db.host.modelId, text));
-  const hostReady = () => db.host.enabled && !!db.host.voiceId && (!!db.secrets.elevenLabsKey || !!opts.tts);
+  /** Live speech: lines with no pre-made clip are spoken on the fly, when there is a key and a voice. */
+  const liveReady = () => !!db.host.voiceId && (!!db.secrets.elevenLabsKey || !!opts.tts);
+  const hasClips = () => Object.keys(db.host.clips ?? {}).length > 0;
+  const hostReady = () => db.host.enabled && (liveReady() || hasClips());
+  const clipFor = (text: string) => db.host.clips?.[clipKey(text)];
+  /** Every video of the host, so the TV can fetch them all before they are needed. */
+  const videos = () => Object.values(db.host.clips ?? {}).flatMap((c) => (c.video ? [mediaUrl(c.video, c.videoAt)!] : []));
   const stepKey = () => JSON.stringify([db.game.phase, db.game.step, db.game.slide, db.game.mission?.index, db.game.revealed, db.game.day, db.game.table?.ballot]);
 
   /** The MP3 for a line, generating it the first time. Returns the media path, or null if it failed. */
@@ -158,7 +164,13 @@ export async function createApp(opts: AppOptions) {
 
   function say(text: string, forStep: string | null) {
     const id = ++cueSeq;
+    const clip = clipFor(text);
+    if (clip) {
+      cue = { id, at: now(), url: mediaUrl(clip.audio)!, text, video: clip.video ? mediaUrl(clip.video, clip.videoAt) : null };
+      return;
+    }
     cue = { id, at: now(), url: '', text: '' }; // silence whatever is playing now
+    if (!liveReady()) return;
     void audioFor(text).then((p) => {
       if (!p || cue?.id !== id) return;
       if (forStep && forStep !== stepKey()) return; // the game moved on while we were generating
@@ -177,6 +189,7 @@ export async function createApp(opts: AppOptions) {
       if (line) say(render(db, line), key);
       else cue = { id: ++cueSeq, at: now(), url: '', text: '' };
     }
+    if (!liveReady()) return;
     // Look ahead: simulate the next two steps and generate what the host would say there.
     let sim: DB = structuredClone(db);
     for (let i = 0; i < 2; i++) {
@@ -184,7 +197,7 @@ export async function createApp(opts: AppOptions) {
       if (!s || s.blocked) break;
       try { s.run(); } catch { break; }
       const line = lineFor(sim);
-      if (line) void audioFor(render(db, line));
+      if (line && !clipFor(render(db, line))) void audioFor(render(db, line));
     }
     sim = null!;
   }
@@ -193,18 +206,20 @@ export async function createApp(opts: AppOptions) {
   function publicState() {
     const s = displayState(db, now(), mediaUrl);
     s.host.cue = hostReady() ? cue : null;
+    s.host.preload = hostReady() ? videos() : [];
     return s;
   }
 
   function adminState(): AdminState {
     const n = nextStep(db, now());
-    const { audio, ...host } = db.host;
+    const { audio, clips = {}, ...host } = db.host;
     return {
       config: db.config,
       players: [...db.players].sort((a, b) => a.seat - b.seat).map((p) => ({ ...p, photo: mediaUrl(p.photo, p.photoAt) })),
       missions: db.missions,
       game: db.game,
-      host: { ...host, image: mediaUrl(db.host.image, db.host.imageAt), theme: mediaUrl(db.host.theme ?? null, db.host.themeAt), hasKey: !!db.secrets.elevenLabsKey, audioCount: Object.keys(audio).length },
+      host: { ...host, image: mediaUrl(db.host.image, db.host.imageAt), theme: mediaUrl(db.host.theme ?? null, db.host.themeAt), hasKey: !!db.secrets.elevenLabsKey, audioCount: Object.keys(audio).length,
+        clipCount: Object.keys(clips).length, videoCount: Object.values(clips).filter((c) => c.video).length },
       display: publicState(),
       next: n ? { label: n.label, blocked: n.blocked } : null,
       canUndo: undo.length > 0,
@@ -255,10 +270,20 @@ export async function createApp(opts: AppOptions) {
   });
   app.get('/media/*path', wrap(async (req, res) => {
     const p = ([] as string[]).concat((req.params as { path: string | string[] }).path).join('/');
-    if (!/^(photos|host|audio|music|scenes)\/[\w.-]+$/.test(p)) return res.status(404).end();
+    if (!/^(photos|host|audio|music|scenes|clips)\/[\w.-]+$/.test(p)) return res.status(404).end();
     const m = await getMedia(p);
     if (!m) return res.status(404).end();
-    res.set({ 'Content-Type': m.contentType, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(m.data);
+    res.set({ 'Content-Type': m.contentType, 'Cache-Control': 'public, max-age=31536000, immutable', 'Accept-Ranges': 'bytes' });
+    // Video players (Safari above all) ask for byte ranges.
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+    const size = m.data.length;
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+      if (start >= size || start > end) return res.status(416).set('Content-Range', `bytes */${size}`).end();
+      return res.status(206).set('Content-Range', `bytes ${start}-${end}/${size}`).send(m.data.subarray(start, end + 1));
+    }
+    res.send(m.data);
   }));
 
   // At most 20 wrong passwords a minute across everyone: guessing is hopeless, and the
@@ -419,7 +444,7 @@ export async function createApp(opts: AppOptions) {
   admin.put('/host', act((req) => {
     const b = req.body ?? {};
     if (typeof b.enabled === 'boolean') {
-      if (b.enabled && !db.host.voiceId) throw new RuleError('Choose a voice first.');
+      if (b.enabled && !db.host.voiceId && !hasClips()) throw new RuleError('Choose a voice, or upload the host’s clips, first.');
       db.host.enabled = b.enabled;
       cueStep = ''; // announce the current step when switched on
     }
@@ -465,6 +490,7 @@ export async function createApp(opts: AppOptions) {
     const text = str(req.body?.text, 600);
     if (!text) throw new RuleError('Type what the host should say.', 400);
     if (!hostReady()) throw new RuleError('Switch the host on first.');
+    if (!clipFor(text) && !liveReady()) throw new RuleError('There is no clip of that line, and no live voice to say it.');
     say(text, null);
     await broadcast();
     res.json(hostView());
@@ -482,6 +508,58 @@ export async function createApp(opts: AppOptions) {
     await broadcast();
     res.json(hostView());
   }));
+  // Pre-made clips: the voice for every line, and a video of the host for the big moments.
+  const scriptView = () => script(db).map((l) => {
+    const c = db.host.clips?.[l.key];
+    return { ...l, audio: c ? mediaUrl(c.audio) : null, videoUrl: c?.video ? mediaUrl(c.video, c.videoAt) : null };
+  });
+  const scriptLine = (key: unknown) => {
+    const l = script(db).find((x) => x.key === key);
+    if (!l) throw new RuleError('That line is not in tonight’s script. (Was it rewritten?)', 404);
+    return l;
+  };
+  admin.get('/host/script', (_req, res) => {
+    const lines = scriptView();
+    const keys = new Set(lines.map((l) => l.key));
+    res.json({ lines, unused: Object.keys(db.host.clips ?? {}).filter((k) => !keys.has(k)).length });
+  });
+  admin.put('/host/clips/:key/audio', express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '10mb' }), act(async (req) => {
+    const l = scriptLine(req.params.key);
+    const a = audioOf(req.body);
+    const p = `clips/${l.key}-${now()}.${a.ext}`;
+    await putMedia(p, req.body as Buffer, a.type);
+    const old = db.host.clips?.[l.key];
+    db.host.clips = { ...db.host.clips, [l.key]: { text: l.text, audio: p, at: now() } }; // new voice: the old video no longer matches
+    await dropMedia(old?.audio ?? null);
+    await dropMedia(old?.video ?? null);
+  }, { undoable: false }));
+  admin.put('/host/clips/:key/video', express.raw({ type: ['video/*', 'application/octet-stream'], limit: '60mb' }), act(async (req) => {
+    const l = scriptLine(req.params.key);
+    const c = db.host.clips?.[l.key];
+    if (!c) throw new RuleError('Upload the voice for this line first: the video is made from it.', 409);
+    const v = videoOf(req.body);
+    const p = `clips/${l.key}-${now()}.${v.ext}`;
+    await putMedia(p, req.body as Buffer, v.type);
+    const old = c.video ?? null;
+    db.host.clips = { ...db.host.clips, [l.key]: { ...c, video: p, videoAt: now() } };
+    await dropMedia(old);
+  }, { undoable: false }));
+  admin.delete('/host/clips/:key/video', act(async (req) => {
+    const c = db.host.clips?.[String(req.params.key)];
+    if (!c) return;
+    const old = c.video ?? null;
+    db.host.clips = { ...db.host.clips, [String(req.params.key)]: { ...c, video: null } };
+    await dropMedia(old);
+  }, { undoable: false }));
+  admin.delete('/host/clips/:key', act(async (req) => {
+    const key = String(req.params.key);
+    const c = db.host.clips?.[key];
+    if (!c) return;
+    const { [key]: _gone, ...rest } = db.host.clips ?? {};
+    db.host.clips = rest;
+    await dropMedia(c.audio);
+    await dropMedia(c.video ?? null);
+  }, { undoable: false }));
   admin.put('/host/image', express.raw({ type: 'image/*', limit: '6mb' }), act(async (req) => {
     const img = imageOf(req.body);
     const p = `host/host-${now()}.${img.ext}`;
@@ -566,6 +644,13 @@ function audioOf(body: unknown): { ext: string; type: string } {
   if (body.subarray(0, 4).toString() === 'OggS') return { ext: 'ogg', type: 'audio/ogg' };
   if (body.subarray(0, 4).toString() === 'RIFF' && body.subarray(8, 12).toString() === 'WAVE') return { ext: 'wav', type: 'audio/wav' };
   throw new RuleError('Send an MP3, M4A, OGG or WAV file.', 400);
+}
+
+function videoOf(body: unknown): { ext: string; type: string } {
+  if (!Buffer.isBuffer(body) || body.length < 16) throw new RuleError('Send a WebM or MP4 video.', 400);
+  if (body.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return { ext: 'webm', type: 'video/webm' };
+  if (body.subarray(4, 8).toString() === 'ftyp') return { ext: 'mp4', type: 'video/mp4' };
+  throw new RuleError('Send a WebM or MP4 video.', 400);
 }
 
 function imageOf(body: unknown): { ext: string; type: string } {

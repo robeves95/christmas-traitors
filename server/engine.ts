@@ -60,7 +60,7 @@ export function newGame(config: Config): Game {
 
 export function emptyHost(): HostSettings {
   return {
-    enabled: false, voiceId: '', voiceName: '', modelId: 'eleven_v3', image: null, audio: {}, overrides: {},
+    enabled: false, voiceId: '', voiceName: '', modelId: 'eleven_v3', image: null, audio: {}, overrides: {}, clips: {},
   };
 }
 
@@ -657,7 +657,7 @@ export function displayState(db: DB, now: number, url: MediaUrl): DisplayState {
     winner: g.winner,
     winners,
     share: winners.length ? Math.floor(g.pot / winners.length) : 0,
-    host: { enabled: db.host.enabled, image: url(db.host.image, db.host.imageAt), cue: null },
+    host: { enabled: db.host.enabled, image: url(db.host.image, db.host.imageAt), cue: null, preload: [] },
   };
 }
 
