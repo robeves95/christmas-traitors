@@ -24,10 +24,10 @@ export const LINES: Record<string, { label: string; template: string }> = {
   'selection.hide': { label: 'Selection: Traitors eyes closed', template: "[whispers] Traitors, blindfolds back on. Quickly, and quietly." },
   'selection.unmask': { label: 'Selection: blindfolds off', template: "Everyone, you may remove your blindfolds. [pause] {traitors} Traitors now walk among you. [pause] If nobody touched your shoulder, you are Faithful. [pause] Faithful, good luck. [whispers] You're going to need it." },
   'breakfast.gather': { label: 'Breakfast', template: "[brightly] Good morning, everyone. I do hope you slept well. [pause] [darkly] Some of you, it seems, didn't wake up at all." },
-  'breakfast.reveal': { label: 'Breakfast: one murdered', template: "Last night, the Traitors murdered [pause] {name}. [pause] {name}, please leave the table. From now on you watch, but you say nothing at the round table." },
-  'breakfast.reveal.double': { label: 'Breakfast: two murdered', template: "Last night, the Traitors murdered twice. [pause] {name} [pause] and {name2}. [pause] Please leave the table. From now on you watch, but you say nothing at the round table." },
+  'breakfast.reveal': { label: 'Breakfast: one murdered', template: "[gravely] Last night, the Traitors struck. [pause] Their victim is on your screen. [pause] I'm so sorry. Please leave the table. From now on you watch, but you say nothing at the round table." },
+  'breakfast.reveal.double': { label: 'Breakfast: two murdered', template: "[gravely] Last night, the Traitors murdered twice. [pause] Their victims are on your screen. [pause] Please leave the table, both of you. From now on you watch, but you say nothing at the round table." },
   'breakfast.reveal.foiled': { label: 'Breakfast: shield saved everyone', template: '[surprised] Last night the Traitors went to murder. [pause] But their victim was holding the Shield. [pause] Nobody died.' },
-  'breakfast.reveal.half': { label: 'Breakfast: one murdered, one saved', template: "Last night, the Traitors murdered [pause] {name}. [pause] Their second victim was saved by the Shield. [pause] {name}, please leave the table." },
+  'breakfast.reveal.half': { label: 'Breakfast: one murdered, one saved', template: "[gravely] Last night, the Traitors went to murder twice. [pause] One victim was saved by the Shield. [pause] The other was not. Please leave the table. From now on you watch, but you say nothing at the round table." },
   'mission.intro': { label: 'Mission intro', template: "Today's mission. [pause] {mission}. [pause] {blurb}" },
   'mission.question': { label: 'Quiz question', template: 'Question {number}. {question} [pause] {options}?' },
   'mission.question.last': { label: 'Quiz: the last question', template: "The last question, and it's a race. The first to shout the right answer wins the {prize}. [pause] {question} [pause] {options}?" },
@@ -39,9 +39,9 @@ export const LINES: Record<string, { label: string; template: string }> = {
   'mission.hunt': { label: 'Hunt: begin', template: "[excited] Search the room, and shout when you find it. You have {seconds} seconds. [pause] Go!" },
   'mission.found': { label: 'Hunt: found', template: '[excited] It has been found!' },
   'mission.notfound': { label: 'Hunt: not found', template: "[sighs] Time's up. It stays hidden." },
-  'mission.result': { label: 'Mission result', template: '{earned} {coinName} for the pot. [pause] The pot now stands at {pot}.' },
-  'mission.result.shield': { label: 'Mission result: shield won', template: '{earned} {coinName} for the pot. The pot now stands at {pot}. [pause] [whispers] And the Shield has been claimed. Whether they tell you is entirely up to them.' },
-  'mission.result.dagger': { label: 'Mission result: dagger won', template: '{earned} {coinName} for the pot. The pot now stands at {pot}. [pause] [whispers] And somebody now holds the Dagger.' },
+  'mission.result': { label: 'Mission result', template: "[pleased] That's today's mission done. Every coin you won goes into the pot. [pause] Here's where it stands." },
+  'mission.result.shield': { label: 'Mission result: shield won', template: "[pleased] That's today's mission done. Every coin you won goes into the pot. [pause] [whispers] And the Shield has been claimed. Whether they tell you is entirely up to them." },
+  'mission.result.dagger': { label: 'Mission result: dagger won', template: "[pleased] That's today's mission done. Every coin you won goes into the pot. [pause] [whispers] And somebody now holds the Dagger." },
   'roundtable.gather': { label: 'Round table', template: "[firmly] Please take your seats at the round table, in the places on the screen. [pause] One of you will be leaving us tonight." },
   'roundtable.gather.final': { label: 'Final round table', template: '[firmly] Take your seats for the final round table. [pause] Everything comes down to this.' },
   'roundtable.discuss': { label: 'Discussion', template: "The floor is yours. [pause] Who do you trust? [pause] And who do you not? [pause] Audience, not a word." },
@@ -49,9 +49,9 @@ export const LINES: Record<string, { label: string; template: string }> = {
   'roundtable.reveal': { label: 'Reveal votes', template: "Let's see your votes. When I call your name, turn your slate round, and tell us why." },
   'roundtable.tie': { label: 'Tie', template: "[dramatically] We have a tie. [pause] Those tied may not vote. Everyone else, choose between them." },
   'roundtable.lots': { label: 'Second tie', template: 'Still a tie. [pause] Fate will decide.' },
-  'roundtable.banished': { label: 'Banished', template: "{name}. [pause] You have been banished. [pause] Before you leave us, please stand, and tell the round table who you are." },
-  'roundtable.role.faithful': { label: 'Role: Faithful', template: "{name} [pause] was Faithful. [sighs] {name}, please join the audience. And the Traitors will murder again tonight." },
-  'roundtable.role.traitor': { label: 'Role: Traitor', template: "[excited] {name} [pause] was a Traitor! [pause] Well done, Faithful. {name}, please join the audience." },
+  'roundtable.banished': { label: 'Banished', template: "[gravely] The round table has spoken. [pause] You have been banished. [pause] Before you leave us, please stand, and tell the round table who you are." },
+  'roundtable.role.faithful': { label: 'Role: Faithful', template: "[sighs] Oh dear. [pause] You have banished one of your own. A Faithful. [pause] Please join the audience. [whispers] And the Traitors are still among you." },
+  'roundtable.role.traitor': { label: 'Role: Traitor', template: "[excited] A Traitor! [pause] You found one. Well done, Faithful. [pause] Please join the audience." },
   'night.fall': { label: 'Night falls', template: '[softly] Night falls on {castle}. Everyone, blindfolds on, please.' },
   'night.fall.double': { label: 'Night falls (double murder)', template: '[softly] Night falls on {castle}. Everyone, blindfolds on, please. [pause] [whispers] And tonight, the Traitors will murder twice.' },
   'night.traitors': { label: 'Traitors wake', template: "[whispers] Traitors. Lift your blindfolds. Without a sound, point at the Faithful you want to murder. Keep pointing until you all agree." },
@@ -63,8 +63,8 @@ export const LINES: Record<string, { label: string; template: string }> = {
   'endgame.decision.end': { label: 'Endgame: end', template: 'You have chosen to end the game.' },
   'endgame.decision.banish': { label: 'Endgame: banish again', template: 'Not everyone is convinced. [pause] You will banish again.' },
   'finale.reveal': { label: 'Final reveal', template: "One by one, stand up, and show us who you really are." },
-  'finale.result.traitors': { label: 'Traitors win', template: '[dramatically] The Traitors win! [pause] {names}, you take the entire pot. {pot} {coinName}.' },
-  'finale.result.faithful': { label: 'Faithful win', template: '[delighted] The Faithful win! [pause] Every Traitor has been found. You share the pot of {pot} {coinName}.' },
+  'finale.result.traitors': { label: 'Traitors win', template: '[dramatically] The Traitors win! [pause] They fooled you all, and they take the entire pot.' },
+  'finale.result.faithful': { label: 'Faithful win', template: '[delighted] The Faithful win! [pause] Every Traitor has been found, and you share the pot between you.' },
   'finale.credits': { label: 'Goodnight', template: '[warmly] Thank you for playing, and a very merry Christmas from {castle}. [whispers] Sleep tight.' },
 };
 
@@ -166,8 +166,19 @@ export function render(db: Pick<DB, 'host' | 'config'>, ref: LineRef): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? '')).replace(/\s{2,}/g, ' ').trim();
 }
 
-/** Lines worth generating before the night: every fixed line, and the name lines for every player. */
-export function allLines(db: DB): LineRef[] {
+/** The big moments, filmed as well as voiced: the host appears on screen for these. */
+export const VIDEO_LINES = new Set([
+  'welcome.title', 'selection.blindfolds', 'selection.meet', 'selection.unmask',
+  'breakfast.gather', 'breakfast.reveal', 'breakfast.reveal.half', 'breakfast.reveal.double', 'breakfast.reveal.foiled',
+  'mission.intro', 'roundtable.gather', 'roundtable.gather.final', 'roundtable.discuss',
+  'roundtable.banished', 'roundtable.role.faithful', 'roundtable.role.traitor',
+  'night.fall', 'night.fall.double', 'endgame.ask',
+  'finale.reveal', 'finale.result.traitors', 'finale.result.faithful', 'finale.credits',
+]);
+
+/** Lines worth making before the night: every fixed line, every mission, and the name lines for every player
+ * (which, as written, name nobody: the TV shows who it is). */
+export function allLines(db: DB, missions: 'plan' | 'all' = 'plan'): LineRef[] {
   const c = db.config;
   const out: LineRef[] = [];
   const add = (id: string, vars: LineRef['vars'] = {}) => out.push({ id, vars });
@@ -182,9 +193,8 @@ export function allLines(db: DB): LineRef[] {
   ruleCards(c).forEach((card) => add('welcome.rules', { title: card.title, body: card.body }));
   add('selection.unmask', { traitors: words(c.traitors) });
   add('endgame.ask', { rule: c.endgameRule === 'unanimous' ? 'To end the game, every one of you must agree.' : 'To end the game, a majority must agree.' });
-  for (const id of c.missionPlan) {
-    const m = db.missions.find((x) => x.id === id);
-    if (!m) continue;
+  const ms = missions === 'all' ? db.missions : c.missionPlan.map((id) => db.missions.find((x) => x.id === id)).filter((m): m is Mission => !!m);
+  for (const m of ms) {
     add('mission.intro', { mission: m.name, blurb: m.blurb });
     if (m.kind === 'memory' || m.kind === 'hunt') add(`mission.${m.kind === 'memory' ? 'memorise' : 'hunt'}`, { seconds: m.seconds });
     (m.questions ?? []).forEach((q, i) => {
@@ -193,14 +203,50 @@ export function allLines(db: DB): LineRef[] {
       add('mission.answer.wrong', { answer: q.options[q.answer] });
     });
   }
-  for (const p of db.players) {
-    add('breakfast.reveal', { name: p.name });
-    add('breakfast.reveal.half', { name: p.name });
-    add('roundtable.banished', { name: p.name });
-    add('roundtable.role.faithful', { name: p.name });
-    add('roundtable.role.traitor', { name: p.name });
+  const pot = { earned: 0, pot: 0, coinName: c.coinName };
+  add('mission.result', pot);
+  add('mission.result.shield', pot);
+  add('mission.result.dagger', pot);
+  add('finale.result.traitors', { names: '', ...pot });
+  add('finale.result.faithful', pot);
+  const names = db.players.length ? db.players.map((p) => p.name) : [''];
+  for (const name of names) {
+    add('breakfast.reveal', { name });
+    add('breakfast.reveal.half', { name });
+    add('breakfast.reveal.double', { name, name2: '' });
+    add('roundtable.banished', { name });
+    add('roundtable.role.faithful', { name });
+    add('roundtable.role.traitor', { name });
   }
   return out;
+}
+
+export interface ScriptLine {
+  key: string;
+  id: string;
+  label: string;
+  text: string;
+  /** A big moment: the host is filmed saying it. */
+  video: boolean;
+}
+
+/** Every distinct thing the host can say tonight, in running order, each once. */
+export function script(db: DB, salt = ''): ScriptLine[] {
+  const seen = new Map<string, ScriptLine>();
+  for (const ref of allLines(db, 'all')) {
+    const text = render(db, ref);
+    if (!text) continue;
+    const video = VIDEO_LINES.has(ref.id); // every mission's intro, so the plan can change on the night
+    const have = seen.get(text);
+    if (have) { have.video ||= video; continue; }
+    seen.set(text, { key: clipKey(text, salt), id: ref.id, label: LINES[ref.id]?.label ?? ref.id, text, video });
+  }
+  return [...seen.values()];
+}
+
+/** A pre-made clip's name: a hash of the line's text (not salted with the session secret, so clips survive a password change). */
+export function clipKey(text: string, salt = '') {
+  return createHash('sha256').update(`clip\n${salt}\n${text.trim()}`).digest('hex').slice(0, 24);
 }
 
 /** The audio file name. Salted with a server secret, so nobody can work out from a line's text

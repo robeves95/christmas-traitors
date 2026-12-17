@@ -11,6 +11,7 @@ interface HostView {
   current: string | null;
 }
 interface Voice { voiceId: string; name: string; category: string }
+interface Clip { key: string; id: string; label: string; text: string; video: boolean; audio: string | null; videoUrl: string | null }
 
 export function HostTab() {
   const { s, act, toast, refresh } = useGame();
@@ -48,8 +49,13 @@ export function HostTab() {
 
   return (
     <>
-      <Section title="Host voice" aside={<span className={`tag ${h.enabled ? 'gold' : ''}`}>{h.enabled ? 'On' : 'Off'}</span>}>
-        <p className="hint">The TV speaks each step in your cloned voice. Without it, read the “Say” lines on the Game tab yourself.</p>
+      <Clips />
+
+      <Section title="Live voice (optional)">
+        <p className="hint">
+          The host’s clips above play without any of this. A key and a voice here are only needed for lines with no clip:
+          a line you rewrite, or the “Say something now” box. Without either, read the “Say” lines on the Game tab yourself.
+        </p>
         <label className="field">
           <span>ElevenLabs API key {h.hasKey && <em>(saved)</em>}</span>
           <div className="row">
@@ -77,15 +83,10 @@ export function HostTab() {
             {view?.models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </label>
-        <div className="row">
-          <button className={`btn ${h.enabled ? 'bad' : 'primary'}`} onClick={() => act('PUT', '/host', { enabled: !h.enabled })}>
-            {h.enabled ? 'Switch the host off' : 'Switch the host on'}
-          </button>
-        </div>
       </Section>
 
-      <Section title="Get every line ready">
-        <p className="hint">Makes the audio for every line now, including each player’s name lines, so nothing waits on the night. Lines are also made on demand. {h.audioCount} clips made so far.</p>
+      <Section title="Make live audio ahead">
+        <p className="hint">With a key: makes live audio now for any line that has no clip, so nothing waits on the night. {h.audioCount} made so far.</p>
         <button className="btn" disabled={!h.voiceId || !h.hasKey || p?.running} onClick={() => call('POST', '/host/prepare')}>
           {p?.running ? `Making ${p.done} of ${p.total}…` : 'Make all audio'}
         </button>
@@ -93,7 +94,7 @@ export function HostTab() {
       </Section>
 
       <Section title="The host on screen">
-        <p className="hint">A portrait (e.g. your AI image of the host) appears in a gold cameo, bottom left, while the host speaks.</p>
+        <p className="hint">A portrait (ideally with a transparent background) appears in a gold cameo, bottom left, while the host speaks a line that has no video.</p>
         <div className="row">
           {h.image && <img className="host-thumb" src={h.image} alt="Host" />}
           <button className="btn" onClick={() => img.current?.click()}>{h.image ? 'Replace picture' : 'Upload picture'}</button>
@@ -126,7 +127,7 @@ export function HostTab() {
       </Section>
 
       <Section title="The script">
-        <p className="hint">Rewrite any line. {'{name}'}-style words are filled in during the game.</p>
+        <p className="hint">Rewrite any line. {'{name}'}-style words are filled in during the game. A rewritten line no longer matches its clip, so it needs a new clip or the live voice.</p>
         {view?.lines.map((l) => <LineEdit key={l.id} line={l} onSave={(t) => act('PUT', `/host/lines/${l.id}`, { template: t }).then(load)} />)}
       </Section>
     </>
@@ -146,5 +147,71 @@ function LineEdit({ line, onSave }: { line: Line; onSave: (t: string) => void })
       <textarea rows={3} value={t} onChange={(e) => setT(e.target.value)} />
       {changed && <button className="btn small primary" onClick={() => onSave(t)}>Save line</button>}
     </div>
+  );
+}
+
+/** The pre-made clips: every line of tonight's script, and whether its voice (and for the big moments, video) is ready. */
+function Clips() {
+  const { s, toast, refresh, act } = useGame();
+  const [lines, setLines] = useState<Clip[] | null>(null);
+  const [unused, setUnused] = useState(0);
+  const [open, setOpen] = useState(false);
+  const pick = useRef<HTMLInputElement>(null);
+  const target = useRef<{ key: string; kind: 'audio' | 'video' } | null>(null);
+  const h = s.host;
+  const load = () => api<{ lines: Clip[]; unused: number }>('GET', '/admin/host/script')
+    .then((r) => { setLines(r.lines); setUnused(r.unused); }).catch((e) => toast(e.message));
+  useEffect(() => { void load(); }, [h.clipCount, h.videoCount, s.config.venue, s.config.traitors, s.config.missionPlan.join()]);
+
+  const choose = (key: string, kind: 'audio' | 'video') => {
+    target.current = { key, kind };
+    if (pick.current) { pick.current.accept = kind === 'audio' ? 'audio/*' : 'video/webm,video/mp4'; pick.current.click(); }
+  };
+  const upload = async (f: File | undefined) => {
+    const t = target.current;
+    if (!f || !t) return;
+    toast('Uploading…');
+    try { await apiBytes('PUT', `/admin/host/clips/${t.key}/${t.kind}`, f, f.type || 'application/octet-stream'); refresh(); toast('Saved.'); } catch (e) { toast((e as Error).message); }
+  };
+
+  const voiced = lines?.filter((l) => l.audio).length ?? 0;
+  const wanted = lines?.filter((l) => l.video) ?? [];
+  const filmed = wanted.filter((l) => l.videoUrl).length;
+  const missing = lines?.filter((l) => !l.audio || (l.video && !l.videoUrl)) ?? [];
+  return (
+    <Section title="The host’s clips" aside={<span className={`tag ${h.enabled ? 'gold' : ''}`}>{h.enabled ? 'On' : 'Off'}</span>}>
+      <p className="hint">
+        Every line the host says tonight, made ahead in the host’s own voice. For the big moments the host appears on
+        the TV, rising from the bottom corner. Nothing here needs an API key on the night.
+      </p>
+      {lines && (
+        <p className="clip-summary">
+          <b>{voiced}</b> of {lines.length} lines voiced · <b>{filmed}</b> of {wanted.length} big moments filmed
+          {unused > 0 && <> · {unused} old clips no longer in the script</>}
+        </p>
+      )}
+      <div className="row">
+        <button className={`btn ${h.enabled ? 'bad' : 'primary'}`} disabled={!h.enabled && !h.clipCount && !h.voiceId} onClick={() => act('PUT', '/host', { enabled: !h.enabled })}>
+          {h.enabled ? 'Switch the host off' : 'Switch the host on'}
+        </button>
+        <button className="btn ghost" onClick={() => setOpen(!open)}>{open ? 'Hide the lines' : missing.length ? `Show the lines (${missing.length} missing)` : 'Show the lines'}</button>
+      </div>
+      <input ref={pick} type="file" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+      {open && lines?.map((l) => (
+        <div key={l.key} className={`clip ${l.audio && (!l.video || l.videoUrl) ? 'ready' : 'missing'}`}>
+          <div className="card-head">
+            <h3 className="sub">{l.label}{l.video && <span className="tag gold">On screen</span>}</h3>
+            <span className="clip-state">{!l.audio ? 'No voice' : l.video && !l.videoUrl ? 'Voice only, no video yet' : 'Ready'}</span>
+          </div>
+          <p className="clip-text">{l.text}</p>
+          <div className="row">
+            {l.videoUrl ? <video className="clip-preview" src={l.videoUrl} controls preload="none" />
+              : l.audio && <audio className="theme-preview" src={l.audio} controls preload="none" />}
+            <button className="btn small ghost" onClick={() => choose(l.key, 'audio')}>{l.audio ? 'Replace voice' : 'Upload voice'}</button>
+            {l.audio && <button className="btn small ghost" onClick={() => choose(l.key, 'video')}>{l.videoUrl ? 'Replace video' : 'Upload video'}</button>}
+          </div>
+        </div>
+      ))}
+    </Section>
   );
 }

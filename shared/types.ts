@@ -184,6 +184,18 @@ export interface HostSettings {
   audio: Record<string, AudioEntry>;
   /** Lines the facilitator has rewritten, keyed by line id. */
   overrides: Record<string, string>;
+  /** Pre-made clips (voice, and for the big moments a video of the host), keyed by clipKey of the line's text.
+   * These play without an API key; anything not here falls back to live speech when that is set up. */
+  clips?: Record<string, HostClip>;
+}
+
+export interface HostClip {
+  text: string;
+  audio: string;
+  at: number;
+  /** A video of the host saying it, made from this audio: a transparent WebM (cut out) or an MP4 (framed). */
+  video?: string | null;
+  videoAt?: number;
 }
 
 // ---- what the TV sees ---------------------------------------------------------------------
@@ -239,6 +251,8 @@ export interface HostCue {
   at: number;
   url: string;
   text: string;
+  /** A video of the host saying it, with its own sound: played instead of url. */
+  video?: string | null;
 }
 
 /** Rooms of the house that can have a photo, and where each one appears on the TV. */
@@ -288,7 +302,7 @@ export interface DisplayState {
   winner: 'faithful' | 'traitors' | null;
   winners: string[];
   share: number;
-  host: { enabled: boolean; image: string | null; cue: HostCue | null };
+  host: { enabled: boolean; image: string | null; cue: HostCue | null; /** Videos the host is about to need, for the TV to fetch ahead. */ preload: string[] };
 }
 
 // ---- what the facilitator sees ------------------------------------------------------------
@@ -298,7 +312,7 @@ export interface AdminState {
   players: Player[];
   missions: Mission[];
   game: Game;
-  host: Omit<HostSettings, 'audio'> & { hasKey: boolean; audioCount: number };
+  host: Omit<HostSettings, 'audio' | 'clips'> & { hasKey: boolean; audioCount: number; clipCount: number; videoCount: number };
   display: DisplayState;
   /** Label for the big button, or null when it cannot move on yet. */
   next: { label: string; blocked: string | null } | null;

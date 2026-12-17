@@ -680,17 +680,49 @@ function Gallery({ state: s }: { state: DisplayState }) {
 
 // ---- the host and sound cues ---------------------------------------------------------------
 
-/** Plays each new line once. A cue with no url silences the host. The host's portrait shows while speaking. */
+/** Videos of the host, fetched once into memory so a big moment starts the instant it is cued. */
+const held = new Map<string, string>();
+function usePreload(urls: string[], started: boolean) {
+  const list = urls.join('\n');
+  useEffect(() => {
+    if (!started || !urls.length) return;
+    let cancelled = false;
+    void (async () => {
+      for (const u of urls) {
+        if (cancelled) return;
+        if (held.has(u)) continue;
+        try {
+          const r = await fetch(u);
+          if (r.ok) held.set(u, URL.createObjectURL(await r.blob()));
+        } catch { /* it will stream instead */ }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [list, started]);
+}
+
+/** Plays each new line once. A cue with no url silences the host. For the big moments the host appears on
+ * screen (a cut-out rising from the corner, or a framed picture for an MP4); otherwise the portrait shows in
+ * a gold cameo while the voice plays. */
 function Host({ state, started, offset }: { state: DisplayState; started: boolean; offset: MutableRefObject<number> }) {
   const audio = useRef<HTMLAudioElement | null>(null);
+  const video = useRef<HTMLVideoElement | null>(null);
   const lastId = useRef<number | null>(null);
+  const run = useRef(0); // bumps on every stop, so stale callbacks do nothing
   const [speaking, setSpeaking] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
+  const [cutout, setCutout] = useState(true);
   const cue = state.host.enabled ? state.host.cue : null;
+  usePreload(state.host.enabled ? state.host.preload ?? [] : [], started);
 
   const stop = () => {
+    run.current++;
     const a = audio.current;
     if (a) { a.onended = null; a.onerror = null; a.pause(); }
+    const v = video.current;
+    if (v) { v.onended = null; v.onerror = null; v.pause(); }
     setSpeaking(false);
+    setOnScreen(false);
     sound.setDuck(false);
   };
 
@@ -700,21 +732,43 @@ function Host({ state, started, offset }: { state: DisplayState; started: boolea
     stop();
     const age = Date.now() + offset.current - cue.at;
     if (!started || !cue.url || age > 30_000) return; // a reloaded TV must not repeat an old line
-    audio.current ??= new Audio();
-    const a = audio.current;
-    a.onended = stop;
-    a.onerror = stop;
-    a.src = cue.url;
-    a.play().then(() => { setSpeaking(true); sound.setDuck(true); }).catch(stop);
+    const me = run.current;
+    const done = () => { if (me === run.current) stop(); };
+    const voice = () => {
+      if (me !== run.current) return;
+      setOnScreen(false);
+      audio.current ??= new Audio();
+      const a = audio.current;
+      a.onended = done;
+      a.onerror = done;
+      a.src = cue.url;
+      a.play().then(() => { if (me === run.current) { setSpeaking(true); sound.setDuck(true); } }).catch(done);
+    };
+    const v = video.current;
+    if (cue.video && v) {
+      const failed = () => { if (me !== run.current) return; v.onended = null; v.onerror = null; voice(); };
+      v.onended = done;
+      v.onerror = failed;
+      v.src = held.get(cue.video) ?? cue.video;
+      v.currentTime = 0;
+      setCutout(/\.webm$/i.test(new URL(cue.video, location.href).pathname));
+      v.play().then(() => { if (me === run.current) { setOnScreen(true); sound.setDuck(true); } }).catch(failed);
+    } else voice();
   }, [cue?.id, started]);
   useEffect(() => { if (!state.host.enabled) stop(); }, [state.host.enabled]);
+  useEffect(() => () => stop(), []);
 
   if (!state.host.enabled) return null;
   return (
-    <div className={`host ${speaking ? 'in' : ''} ${state.host.image ? '' : 'voice-only'}`} aria-hidden>
-      {state.host.image && <div className="host-cameo"><img src={state.host.image} alt="" /></div>}
-      <div className="host-wave"><i /><i /><i /><i /><i /></div>
-    </div>
+    <>
+      <div className={`host ${speaking ? 'in' : ''} ${state.host.image ? '' : 'voice-only'}`} aria-hidden>
+        {state.host.image && <div className="host-cameo"><img src={state.host.image} alt="" /></div>}
+        <div className="host-wave"><i /><i /><i /><i /><i /></div>
+      </div>
+      <div className={`host-video ${cutout ? 'cutout' : 'framed'} ${onScreen ? 'in' : ''}`} aria-hidden>
+        <video ref={video} playsInline preload="auto" />
+      </div>
+    </>
   );
 }
 
