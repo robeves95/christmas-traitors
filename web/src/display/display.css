@@ -324,13 +324,16 @@ h1 { margin: 0; font-weight: 500; }
 .splash p { font: italic 400 40px 'Cormorant Garamond', serif; color: var(--mute); margin: 0; animation: flicker 4s infinite; }
 .offline { position: absolute; right: 22px; bottom: 22px; width: 14px; height: 14px; border-radius: 50%; background: var(--blood-hi); z-index: 120; box-shadow: 0 0 12px var(--blood-hi); }
 
-.host { position: absolute; left: 48px; bottom: 40px; z-index: 60; display: flex; align-items: flex-end; gap: 18px; opacity: 0; transform: translateY(30px); transition: opacity .8s, transform .8s; pointer-events: none; }
+.host { position: absolute; left: 26px; bottom: 22px; z-index: 60; display: flex; align-items: flex-end; gap: 18px; opacity: 0; transform: translateY(30px); transition: opacity .8s, transform .8s; pointer-events: none; }
 .host.in { opacity: 1; transform: none; }
-.host-cameo { width: 230px; height: 290px; border-radius: 50%; overflow: hidden; border: 2px solid var(--gold); outline: 1px solid var(--gold-dim); outline-offset: 6px;
+.host-cameo { width: 132px; height: 166px; border-radius: 50%; overflow: hidden; border: 2px solid var(--gold); outline: 1px solid var(--gold-dim); outline-offset: 4px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, .7), 0 0 60px rgba(230, 180, 100, .25); background: #1a1412; }
 .host-cameo img { width: 100%; height: 100%; object-fit: cover; }
 /* The host on screen for the big moments. A cut-out (transparent WebM) rises from the bottom-right corner;
    an MP4 sits in a gold frame. */
+/* The page sits in .fit so it can draw in to the left while the host is on screen. */
+.fit { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+.stage.host-up .fit { transform: scale(.75); }
 .host-video { position: absolute; right: 24px; bottom: 0; z-index: 61; width: 540px; aspect-ratio: 4 / 5; pointer-events: none;
   transform: translateY(105%); transition: transform .8s cubic-bezier(.2, 1.1, .35, 1); }
 .host-video.in { transform: none; }
@@ -341,7 +344,7 @@ h1 { margin: 0; font-weight: 500; }
   background: #000; box-shadow: 0 20px 60px rgba(0, 0, 0, .7); transform: translateX(560px); opacity: 0; transition: transform .7s cubic-bezier(.2, 1.1, .35, 1), opacity .4s; }
 .host-video.framed.in { transform: none; opacity: 1; }
 .host-video.framed video { object-fit: cover; }
-.host-wave { display: flex; align-items: center; gap: 6px; height: 40px; margin-bottom: 20px; }
+.host-wave { display: flex; align-items: center; gap: 6px; height: 40px; margin-bottom: 8px; }
 .host-wave i { width: 5px; height: 12px; background: var(--gold); border-radius: 3px; animation: wave 1s ease-in-out infinite; }
 .host-wave i:nth-child(2) { animation-delay: -.2s; } .host-wave i:nth-child(3) { animation-delay: -.45s; }
 .host-wave i:nth-child(4) { animation-delay: -.1s; } .host-wave i:nth-child(5) { animation-delay: -.6s; }
