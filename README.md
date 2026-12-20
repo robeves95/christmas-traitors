@@ -85,12 +85,14 @@ Night never touches) and has its own media bucket, service accounts and secrets.
 ADMIN_PASSWORD='something' ./deploy/deploy.sh  # set or change the facilitator password
 ```
 
-The script prints the TV and admin URLs and how to read the password. On the night, keep one
+The app lives at **https://traitors.fordycechristmas.app** (TV: `/display`, facilitator: `/admin`). The script maps that
+address and adds its DNS record; the service runs in `europe-west1` because Cloud Run cannot attach a custom
+domain in London. The script prints the addresses and how to read the password. On the night, keep one
 instance warm so the TV never waits for a cold start, and put it back afterwards:
 
 ```bash
-gcloud run services update traitors --region europe-west2 --project race-night-app --min-instances 1
-gcloud run services update traitors --region europe-west2 --project race-night-app --min-instances 0
+gcloud run services update traitors --region europe-west1 --project race-night-app --min-instances 1
+gcloud run services update traitors --region europe-west1 --project race-night-app --min-instances 0
 ```
 
 To deploy automatically on every merge to `main`, run `./deploy/setup-github.sh` once. It adds a

@@ -18,7 +18,7 @@ concurrency:
 
 env:
   PROJECT: race-night-app
-  REGION: europe-west2
+  REGION: europe-west1 # where the Cloud Run service runs (deploy.sh RUN_REGION)
   SERVICE: traitors
   KEEP: 3
 
