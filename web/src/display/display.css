@@ -333,7 +333,9 @@ h1 { margin: 0; font-weight: 500; }
    an MP4 sits in a gold frame. */
 /* The page sits in .fit so it can draw in to the left while the host is on screen. */
 .fit { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
-.stage.host-up .fit { transform: scale(.75); }
+.stage.host-up .fit { transform: scale(.78); }
+/* At the count, the cameo sits above the line that names whose slate is next. */
+.phase-roundtable.step-reveal .host, .phase-endgame.step-reveal .host { bottom: 96px; }
 .host-video { position: absolute; right: 24px; bottom: 0; z-index: 61; width: 540px; aspect-ratio: 4 / 5; pointer-events: none;
   transform: translateY(105%); transition: transform .8s cubic-bezier(.2, 1.1, .35, 1); }
 .host-video.in { transform: none; }
