@@ -144,7 +144,7 @@ function Screen({ state: s, offset }: { state: DisplayState; offset: MutableRefO
   return (
     <main className="screen" key={key}>
       {photo && <div className={`scene ${scene.tone} ${scene.dim ? 'dim' : ''} ${scene.hero ? 'hero' : ''} ${scene.deep ? 'deep' : ''}`} style={{ backgroundImage: `url("${photo}")` }} />}
-      {body}
+      <div className="fit">{body}</div>
     </main>
   );
 }
@@ -757,6 +757,12 @@ function Host({ state, started, offset }: { state: DisplayState; started: boolea
   }, [cue?.id, started]);
   useEffect(() => { if (!state.host.enabled) stop(); }, [state.host.enabled]);
   useEffect(() => () => stop(), []);
+  // While she is on screen the page draws in to the left, so she never stands in front of a name or a line.
+  useEffect(() => {
+    const stage = document.querySelector('.stage');
+    stage?.classList.toggle('host-up', onScreen);
+    return () => stage?.classList.remove('host-up');
+  }, [onScreen]);
 
   if (!state.host.enabled) return null;
   return (
