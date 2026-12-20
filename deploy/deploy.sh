@@ -11,7 +11,11 @@
 set -euo pipefail
 
 PROJECT="${PROJECT:-race-night-app}"
-REGION="${REGION:-europe-west2}"
+REGION="${REGION:-europe-west2}"         # where the data lives (bucket, Firestore): unchanged
+# Where the service runs. Belgium, not London: Cloud Run can only attach a custom domain in
+# some regions, and europe-west2 is not one of them.
+RUN_REGION="${RUN_REGION:-europe-west1}"
+DOMAIN="${DOMAIN-traitors.fordycechristmas.app}"   # DOMAIN= ./deploy.sh skips the custom domain
 SERVICE="${SERVICE:-traitors}"
 BUCKET="${BUCKET:-${PROJECT}-traitors}"
 SA_NAME="${SA_NAME:-traitors-run}"
@@ -69,7 +73,7 @@ fi
 
 echo "==> Building and deploying Cloud Run service (scales to zero)"
 # One instance at most: the live game is held in memory and saved to Firestore on every change.
-deploy() { g run deploy "$SERVICE" --source . --region "$REGION" \
+deploy() { g run deploy "$SERVICE" --source . --region "$RUN_REGION" \
   --service-account "$SA" \
   --build-service-account "projects/$PROJECT/serviceAccounts/$BUILD_SA" \
   --allow-unauthenticated --no-invoker-iam-check \
@@ -80,11 +84,48 @@ deploy() { g run deploy "$SERVICE" --source . --region "$REGION" \
 # New service accounts can take a minute to get their permissions, so a first deploy may need a retry.
 deploy || { [ -z "${DEPLOY_ONLY:-}" ] && echo "    retrying in 60s (new permissions settling)" && sleep 60 && deploy; }
 
-URL=$(g run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')
+URL=$(g run services describe "$SERVICE" --region "$RUN_REGION" --format='value(status.url)')
+
+if [ -z "${DEPLOY_ONLY:-}" ] && [ -n "$DOMAIN" ]; then
+  echo "==> Custom domain $DOMAIN"
+  if g beta run domain-mappings describe --domain "$DOMAIN" --region "$RUN_REGION" >/dev/null 2>&1; then
+    echo "    already mapped"
+  elif ! g beta run domain-mappings create --service "$SERVICE" --domain "$DOMAIN" --region "$RUN_REGION"; then
+    echo "    !! Could not map $DOMAIN. If it says the domain is not verified, run:"
+    echo "         gcloud domains verify ${DOMAIN#*.}"
+    echo "       with the Google account that owns the domain, then run this script again."
+  fi
+  # The DNS record: only this one name is touched.
+  PARENT="${DOMAIN#*.}"
+  g services enable dns.googleapis.com >/dev/null 2>&1 || true
+  ZONE=$(g dns managed-zones list --filter="dnsName=$PARENT." --format='value(name)' 2>/dev/null | head -n1 || true)
+  if [ -n "$ZONE" ]; then
+    if g dns record-sets describe "$DOMAIN." --zone "$ZONE" --type CNAME >/dev/null 2>&1; then
+      echo "    DNS record already there"
+    else
+      g dns record-sets create "$DOMAIN." --zone "$ZONE" --type CNAME --ttl 300 --rrdatas ghs.googlehosted.com. && echo "    DNS record created in zone $ZONE"
+    fi
+  else
+    echo "    !! No Cloud DNS zone for $PARENT in this project. Wherever its DNS is hosted, add:"
+    echo "         ${DOMAIN%%.*}   CNAME   ghs.googlehosted.com."
+  fi
+  echo "    Google now issues the HTTPS certificate: 15 minutes to an hour the first time."
+  echo "    Until then https://$DOMAIN will not load; the Direct address below works straight away."
+fi
+
+# The service used to run in $REGION. Two copies sharing one set of data must never both be used.
+if [ -z "${DEPLOY_ONLY:-}" ] && [ "$RUN_REGION" != "$REGION" ] && g run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
+  echo
+  echo "!! The old copy in $REGION is still running. Do NOT use its address any more."
+  echo "   Once the new address works, remove it with:"
+  echo "     gcloud run services delete $SERVICE --region $REGION --project $PROJECT"
+fi
+SITE="$URL"; [ -n "$DOMAIN" ] && SITE="https://$DOMAIN"
 echo
 echo "The Traitors is live:"
-echo "  TV          : $URL/display"
-echo "  Facilitator : $URL/admin"
+echo "  TV          : $SITE/display"
+echo "  Facilitator : $SITE/admin"
+echo "  Direct      : $URL"
 echo "Password: gcloud secrets versions access latest --secret=tr-admin-password --project $PROJECT"
 echo "On the night, set min instances to 1 so the TV never waits for a cold start:"
-echo "  gcloud run services update $SERVICE --region $REGION --project $PROJECT --min-instances 1"
+echo "  gcloud run services update $SERVICE --region $RUN_REGION --project $PROJECT --min-instances 1"
