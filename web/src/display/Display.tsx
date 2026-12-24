@@ -225,7 +225,7 @@ function Welcome({ s }: { s: DisplayState }) {
 
 function Selection({ s, left }: { s: DisplayState; left: number | null }) {
   const big: Record<string, [string, string]> = {
-    blindfolds: ['Blindfolds on', 'Everyone, players and audience. Sit still and say nothing. If you feel a hand on your shoulder, you are a Traitor.'],
+    blindfolds: ['Blindfolds on', 'Every player. Sit still and say nothing. If you feel a hand on your shoulder, you are a Traitor. Audience: watch, and not a sound.'],
     tap: ['The Traitors are being chosen', 'Blindfolds stay on. Not a sound.'],
     meet: ['Traitors, lift your blindfolds', 'Look around the room. These are your fellow Traitors. Everyone else, blindfolds stay on.'],
     hide: ['Traitors, blindfolds back on', 'Quickly, and quietly.'],
@@ -545,7 +545,7 @@ function RoleReveal({ p, role, line, after }: { p: PublicPlayer; role: 'faithful
 
 function Night({ s }: { s: DisplayState }) {
   const text: Record<string, [string, string]> = {
-    fall: ['Night falls', s.doubleMurder ? 'Blindfolds on, everyone. Tonight, the Traitors will murder twice.' : 'Blindfolds on, everyone, players and audience.'],
+    fall: ['Night falls', s.doubleMurder ? 'Blindfolds on, every player. Tonight, the Traitors will murder twice.' : 'Blindfolds on, every player. Audience, not a sound.'],
     traitors: ['Traitors, lift your blindfolds', s.doubleMurder
       ? 'Without a sound, point at two Faithful. Keep pointing until you all agree.'
       : 'Without a sound, point at the Faithful you want to murder. Keep pointing until you all agree.'],

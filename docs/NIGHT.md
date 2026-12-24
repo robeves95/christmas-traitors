@@ -77,7 +77,8 @@ table, fair play and the Final. Press Next through each one.
 Before the selection, say this to the room in your own words. It is the briefing players most
 often get wrong:
 
-- **Everyone** puts a blindfold on at the selection and at every night, players and audience.
+- **Every player** puts a blindfold on at the selection and at every night. The audience wear
+  none: they sit behind the players, see everything, and give nothing away.
   Nobody peeks. If you are tapped on the shoulder, you are a Traitor; if not, you are Faithful.
 - **Never show or tell** anyone your role. Not even after you are murdered.
 - **Murdered or banished?** Leave the table and join the audience. Watch everything, enjoy it,
@@ -89,7 +90,7 @@ often get wrong:
 
 ### The selection (about 3 min)
 
-1. **Blindfolds on.** Everyone, players and spectators alike.
+1. **Blindfolds on**, every player. The audience watch in silence.
 2. **Choose the Traitors.** Walk round the table and tap each Traitor firmly on the shoulder, then
    enter them on the phone (or press **Random** and tap whoever it picks). The button stays grey
    until the right number is chosen.
@@ -140,7 +141,7 @@ The Dagger is used up at that round table, whether or not its holder used it wel
 
 **The night (about 2 min).**
 
-1. **Blindfolds on**, everyone.
+1. **Blindfolds on**, every player. Hush the audience.
 2. **The Traitors look up** and silently point at a Faithful to murder. Enter the victim on the
    phone. On the double-murder night, they choose two. If a victim holds the Shield, record them
    anyway: the phone marks them, and at breakfast the TV says the murder failed.
