@@ -88,7 +88,7 @@ function Row({ p, i, lobby, move }: { p: Player; i: number; lobby: boolean; move
       <button className={`photo-btn ${busy ? 'busy' : ''}`} onClick={() => file.current?.click()} aria-label={`Photo of ${p.name}`}>
         <Face p={p} size={48} />
       </button>
-      <input ref={file} type="file" accept="image/*" capture="user" hidden onChange={(e) => upload(e.target.files?.[0])} />
+      <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={(e) => upload(e.target.files?.[0])} />
       <div className="prow-main">
         {editing ? (
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} maxLength={40} />
