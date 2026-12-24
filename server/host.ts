@@ -18,7 +18,7 @@ export const stripTags = (text: string) => text.replace(/\[[^\]]*\]\s*/g, '').re
 export const LINES: Record<string, { label: string; template: string }> = {
   'welcome.title': { label: 'Welcome', template: "[warmly] Good evening, and welcome to {castle}. [pause] Around this table tonight there are friends. There is family. [whispers] And there are Traitors. [pause] Merry Christmas, everyone. Let's play." },
   'welcome.rules': { label: 'Each rules card', template: '{title}. [pause] {body}' },
-  'selection.blindfolds': { label: 'Selection: blindfolds on', template: "[firmly] Everyone, blindfolds on, please. Players and audience. No peeking. [pause] In a moment the Traitors will be chosen. If you feel a hand on your shoulder, [whispers] you are a Traitor. Say nothing. Don't move." },
+  'selection.blindfolds': { label: 'Selection: blindfolds on', template: "[firmly] Players, blindfolds on, please. No peeking. Audience, not a sound. [pause] In a moment the Traitors will be chosen. If you feel a hand on your shoulder, [whispers] you are a Traitor. Say nothing. Don't move." },
   'selection.tap': { label: 'Selection: choosing', template: "[whispers] The selection has begun. Blindfolds stay on. Not a sound." },
   'selection.meet': { label: 'Selection: Traitors look up', template: "[whispers] Traitors. Lift your blindfolds, quietly. Look around the room. These are your fellow Traitors. [pause] Remember their faces. Everyone else, blindfolds stay on." },
   'selection.hide': { label: 'Selection: Traitors eyes closed', template: "[whispers] Traitors, blindfolds back on. Quickly, and quietly." },
