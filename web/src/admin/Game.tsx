@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { AdminState, Player } from '../../../shared/types.ts';
 import { clock } from '../shared/time.ts';
 import { Section, useGame } from './App.tsx';
-import { byId, Face, PlayerPick, playing, Secret } from './ui.tsx';
+import { byId, Face, LeftButton, PlayerPick, playing, Secret } from './ui.tsx';
 
 export function Game() {
   const { s } = useGame();
@@ -105,7 +105,7 @@ function Selection() {
         <button className="btn ghost" onClick={() => act('POST', '/traitors', { ids: [] })} disabled={!chosen.length}>Clear</button>
       </div>
       <Secret label="Show who is chosen">
-        <PlayerPick players={s.players} selected={chosen} onPick={toggle}
+        <PlayerPick players={playing(s)} selected={chosen} onPick={toggle}
           disabled={(p) => !p.canBeTraitor}
           badge={(p) => (p.role === 'traitor' ? <span className="tag red">Traitor</span> : !p.canBeTraitor ? <span className="tag">Never</span> : null)} />
       </Secret>
@@ -228,7 +228,7 @@ function TablePanel() {
   const voters = alive.filter((p) => !t.candidates || !t.candidates.includes(p.id));
   const voted = new Set(t.votes.map((v) => v.voter));
   const next = voters.find((p) => !voted.has(p.id)) ?? null;
-  const voter = (pickVoter && !voted.has(pickVoter) ? byId(s, pickVoter) : null) ?? next;
+  const voter = (pickVoter && !voted.has(pickVoter) ? voters.find((p) => p.id === pickVoter) : null) ?? next;
 
   if (g.step === 'reveal') {
     const targets = alive.filter((p) => p.id !== voter?.id && (!t.candidates || t.candidates.includes(p.id)));
@@ -245,6 +245,7 @@ function TablePanel() {
               <summary>Someone else is showing their slate</summary>
               <PlayerPick players={voters.filter((p) => !voted.has(p.id))} selected={[voter.id]} onPick={setPickVoter} />
             </details>
+            {!t.candidates?.includes(voter.id) && <p className="hint">{voter.name} had to go? <LeftButton p={voter} /></p>}
           </>
         ) : <p>Every slate is in. Press the button to count.</p>}
         {t.votes.length > 0 && (
@@ -350,6 +351,7 @@ function EndgamePanel() {
             <button className="btn good" onClick={() => act('POST', '/endvote', { voter: next.id, choice: 'end' })}>End</button>
             <button className="btn bad" onClick={() => act('POST', '/endvote', { voter: next.id, choice: 'banish' })}>Banish</button>
           </div>
+          <p className="hint">{next.name} had to go? <LeftButton p={next} /></p>
         </>
       ) : <p>All in.</p>}
       {g.endVotes.length > 0 && (

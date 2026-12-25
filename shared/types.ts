@@ -1,7 +1,8 @@
 // Types shared by the server, the TV display and the facilitator's admin.
 
 export type Role = 'faithful' | 'traitor';
-export type Fate = 'playing' | 'murdered' | 'banished';
+/** `left`: had to go mid-game (bedtime, a taxi). Out of the game, with their role still a secret. */
+export type Fate = 'playing' | 'murdered' | 'banished' | 'left';
 
 export interface Player {
   id: string;
@@ -131,7 +132,7 @@ export interface EndVote {
 export interface LogEntry {
   day: number;
   at: number;
-  kind: 'murder' | 'foiled' | 'banished' | 'shield' | 'dagger' | 'mission';
+  kind: 'murder' | 'foiled' | 'banished' | 'left' | 'shield' | 'dagger' | 'mission';
   playerId?: string;
   note?: string;
 }

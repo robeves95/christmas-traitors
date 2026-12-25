@@ -105,6 +105,7 @@ h1 { margin: 0; font-weight: 500; }
 }
 .mark-murdered .stamp { color: #cfc6b4; }
 .mark-banished .stamp { color: #cfc6b4; }
+.mark-left .stamp { color: #cfc6b4; }
 .mark-faithful .stamp { color: var(--gold-hi); border-color: var(--gold-dim); }
 .mark-traitor .stamp { background: rgba(110, 10, 12, .92); color: #fff; border-color: #d8322f; }
 .mark-traitor .frame { border-color: #8c1a1a; }

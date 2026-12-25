@@ -6,7 +6,7 @@ import path from 'node:path';
 import { SCENES, type AdminState, type Config, type HostCue, type Mission, type Player, type SceneKey } from '../shared/types.ts';
 import { Auth } from './auth.ts';
 import {
-  addTime, castEndVote, castVote, chooseBanished, displayState, drawLots, endTimer, estimateMinutes, forceFinale,
+  addTime, castEndVote, castVote, chooseBanished, displayState, drawLots, endTimer, estimateMinutes, forceFinale, leaveGame,
   markAnswer, nextStep, player, randomTraitors, resetGame, RuleError, setFound, setPrize, setRecalled, setTraitors,
   setVictims, undoEndVote, undoVote, type DB,
 } from './engine.ts';
@@ -234,7 +234,8 @@ export async function createApp(opts: AppOptions) {
     const payload = JSON.stringify(publicState());
     for (const res of clients) res.write(`event: state\ndata: ${payload}\n\n`);
   }
-  const keepAlive = setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 25_000);
+  // A real event, not a comment, so the TV can tell a quiet game from a dead connection.
+  const keepAlive = setInterval(() => { for (const res of clients) res.write(`event: ping\ndata: ${now()}\n\n`); }, 15_000);
   keepAlive.unref();
 
   // ---- app -------------------------------------------------------------------------------
@@ -361,6 +362,8 @@ export async function createApp(opts: AppOptions) {
     if (typeof b.shield === 'boolean') p.shield = b.shield;
     if (typeof b.dagger === 'boolean') p.dagger = b.dagger;
   }));
+  /** Someone has to go mid-game: out, without revealing who they were. */
+  admin.post('/players/:id/leave', act((req) => leaveGame(db, String(req.params.id), now())));
   admin.delete('/players/:id', act(async (req) => {
     if (db.game.phase !== 'lobby') throw new RuleError('Players can only leave before the game begins.');
     const p = player(db, String(req.params.id));

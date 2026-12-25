@@ -423,12 +423,13 @@ export function setTraitors(db: DB, ids: string[]) {
   need(selectionOpen(db), 'The Traitors have already been chosen.');
   const set = new Set(ids);
   need(set.size <= db.config.traitors, `Choose at most ${db.config.traitors} Traitors.`);
+  for (const id of set) need(player(db, id).fate === 'playing', `${player(db, id).name} has left the game.`);
   for (const id of set) need(player(db, id).canBeTraitor, `${player(db, id).name} is marked as not to be a Traitor.`);
   for (const p of db.players) p.role = set.has(p.id) ? 'traitor' : 'faithful';
 }
 
 export function randomTraitors(db: DB, rand = Math.random) {
-  const pool = db.players.filter((p) => p.canBeTraitor);
+  const pool = db.players.filter((p) => p.canBeTraitor && p.fate === 'playing');
   need(pool.length >= db.config.traitors, 'Not enough players can be a Traitor.');
   const picked: string[] = [];
   const left = [...pool];
@@ -538,6 +539,45 @@ export function addTime(db: DB, seconds: number, now: number) {
 export function endTimer(db: DB, now: number) {
   need(db.game.timer, 'There is no timer running.');
   db.game.timer = { ...db.game.timer, endsAt: now };
+}
+
+/** A player has to go mid-game. Nobody waits for their slate any more, and their role stays a secret. */
+export function leaveGame(db: DB, id: string, now: number) {
+  const g = db.game;
+  const p = player(db, id);
+  need(g.phase !== 'lobby', 'Remove them from the list instead: the game has not begun.');
+  need(g.phase !== 'finale', 'The game is being settled. They can stay in for the final reveal.');
+  need(p.fate === 'playing', `${p.name} is already out of the game.`);
+  const t = g.phase === 'roundtable' ? g.table : null;
+  if (t) {
+    need(!['banished', 'role'].includes(g.step) || t.banished !== id, `${p.name} is being banished anyway. Carry on.`);
+    const tied = t.candidates ?? (g.step === 'tie' ? leaders(t.votes) : []);
+    need(['banished', 'role'].includes(g.step) || !tied.includes(id), `${p.name} is in the tie. Settle that first, then mark them as left.`);
+  }
+  need(!(g.phase === 'night' && g.step === 'sleep' && g.victims.includes(id)), 'Press Morning first, then look at who is still in.');
+
+  // Before the selection is over the Traitors can still be chosen again without them.
+  if (selectionOpen(db)) p.role = 'faithful';
+  p.fate = 'left';
+  p.outDay = g.day;
+  p.shield = false;
+  p.dagger = false;
+  g.log.push({ day: g.day, at: now, kind: 'left', playerId: id });
+
+  g.victims = g.victims.filter((x) => x !== id);
+  if (g.mission) {
+    if (g.mission.prizeTo === id) g.mission.prizeTo = null;
+    if (g.mission.found === id && g.step !== 'result') g.mission.found = null;
+  }
+  if (g.phase === 'endgame' && g.step === 'reveal') g.endVotes = g.endVotes.filter((v) => v.voter !== id);
+  if (t && g.step === 'reveal') {
+    // Their own slate goes, and so does any vote for them: those players choose again.
+    t.votes = t.votes.filter((v) => v.voter !== id && v.target !== id);
+  }
+  if (selectionOpen(db) || g.phase === 'selection') return;
+  if (alive(db).length < 2 || !aliveFaithful(db).length) { startFinale(db, now); return; }
+  // Everyone still in is tied, so there is nobody to break the tie: straight to lots.
+  if (t && t.ballot > 1 && (g.step === 'write' || g.step === 'reveal') && !tableVoters(db).length) go(db, 'roundtable', 'lots', now);
 }
 
 /** Escape hatch for a game running late: everyone left reveals now. */
