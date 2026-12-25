@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { AdminState, Player } from '../../../shared/types.ts';
+import { useGame } from './App.tsx';
 import { initials } from '../shared/words.ts';
 
 const DAY = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
@@ -51,6 +52,16 @@ export function PlayerPick({ players, selected, onPick, badge, disabled }: {
         </button>
       ))}
     </div>
+  );
+}
+
+/** For somebody who has to go mid-game: nobody waits for their slate, and their role stays a secret. */
+export function LeftButton({ p, label = 'Left the game' }: { p: Pick<Player, 'id' | 'name'>; label?: string }) {
+  const { act } = useGame();
+  return (
+    <button className="btn small ghost" onClick={() => {
+      if (confirm(`${p.name} has left the game?\n\nThey are out for the rest of the night and their role is not revealed. Undo brings them back.`)) void act('POST', `/players/${p.id}/leave`);
+    }}>{label}</button>
   );
 }
 

@@ -11,26 +11,58 @@ export function useLiveState() {
     let es: EventSource | null = null;
     let poll: ReturnType<typeof setInterval> | null = null;
     let closed = false;
+    let newest = 0;
+    let heard = Date.now();
     const accept = (s: DisplayState) => {
+      // A slow fetch can land after a newer live update: never go backwards.
+      if (s.serverTime < newest) return;
+      newest = s.serverTime;
       offset.current = s.serverTime - Date.now();
       setState(s);
       setOnline(true);
     };
-    const fetchOnce = () =>
-      fetch('/api/public/state').then((r) => r.json()).then(accept).catch(() => setOnline(false));
-
+    const fetchOnce = async () => {
+      try {
+        const r = await fetch('/api/public/state');
+        if (!r.ok) throw new Error();
+        accept(await r.json());
+      } catch { setOnline(false); }
+    };
     const connect = () => {
-      es = new EventSource('/api/public/stream');
-      es.addEventListener('state', (e) => accept(JSON.parse((e as MessageEvent).data)));
-      es.onopen = () => { if (poll) { clearInterval(poll); poll = null; } };
+      es?.close();
+      heard = Date.now();
+      const mine = es = new EventSource('/api/public/stream');
+      es.addEventListener('state', (e) => { heard = Date.now(); accept(JSON.parse((e as MessageEvent).data)); });
+      es.addEventListener('ping', () => { heard = Date.now(); });
+      es.onopen = () => { heard = Date.now(); if (poll) { clearInterval(poll); poll = null; } };
       es.onerror = () => {
+        if (closed) return;
         setOnline(false);
-        if (!poll && !closed) poll = setInterval(fetchOnce, 3000);
+        void fetchOnce();
+        poll ??= setInterval(fetchOnce, 3000);
+        // After an error page (a deploy, say) the browser gives up for good: start again.
+        if (mine.readyState === EventSource.CLOSED) setTimeout(() => { if (!closed && es === mine) connect(); }, 3000);
       };
     };
     connect();
-    // Cloud Run ends long requests eventually; EventSource reconnects by itself.
-    return () => { closed = true; es?.close(); if (poll) clearInterval(poll); };
+    // The server pings every 15 seconds. Silence for much longer means the connection died without
+    // saying so (the wifi dropped, or the TV slept): fetch the latest and connect afresh.
+    const watchdog = setInterval(() => {
+      if (Date.now() - heard < 40_000) return;
+      void fetchOnce();
+      connect();
+    }, 5000);
+    const wake = () => {
+      if (document.visibilityState !== 'visible') return;
+      void fetchOnce();
+      if (Date.now() - heard > 20_000) connect();
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+    return () => {
+      closed = true; es?.close(); clearInterval(watchdog); if (poll) clearInterval(poll);
+      document.removeEventListener('visibilitychange', wake); window.removeEventListener('online', wake);
+    };
   }, []);
 
   return { state, online, offset };

@@ -166,7 +166,10 @@ warns you, and you choose a victim yourself so the room keeps wondering.
 ## If something goes wrong
 
 - **Wrong tap?** The undo arrow steps back one change at a time (up to 15).
-- **The TV froze or went to sleep?** Reload it. It picks up exactly where the game is.
+- **Somebody has to go?** (Bedtime, a taxi.) Press **Left the game** beside their name on the Players tab, or
+  under their turn when the slates are read. Nobody waits for their vote, and their role stays a secret
+  until the credits. If they were a Traitor, the rest play on. Undo brings them back.
+- **The TV froze or went to sleep?** It reconnects by itself within a minute. If not, reload it. It picks up exactly where the game is.
 - **The phone logged out?** Log in again: nothing is lost.
 - **Show everyone on the TV** at any time with *Show all players* on the Game tab, and hide it
   again with the same button.

@@ -4,7 +4,7 @@ import type { Player } from '../../../shared/types.ts';
 import { apiBytes } from '../shared/api.ts';
 import { Section, useGame } from './App.tsx';
 import { portraitJpeg } from './photo.ts';
-import { Face, Secret } from './ui.tsx';
+import { Face, LeftButton, Secret } from './ui.tsx';
 
 export function Players() {
   const { s, act } = useGame();
@@ -96,7 +96,7 @@ function Row({ p, i, lobby, move }: { p: Player; i: number; lobby: boolean; move
           <button className="pname" onClick={() => { setName(p.name); setEditing(true); }}>{p.name}</button>
         )}
         <div className="prow-tags">
-          {p.fate !== 'playing' && <span className="tag">{p.fate === 'murdered' ? 'Murdered' : 'Banished'} {p.outDay! > s.config.days ? 'at the Final' : `day ${p.outDay}`}</span>}
+          {p.fate !== 'playing' && <span className="tag">{{ murdered: 'Murdered', banished: 'Banished', left: 'Left' }[p.fate]} {p.outDay! > s.config.days ? 'at the Final' : `day ${p.outDay}`}</span>}
           {lobby && (
             <label className="check">
               <input type="checkbox" checked={p.canBeTraitor} onChange={(e) => act('PATCH', `/players/${p.id}`, { canBeTraitor: e.target.checked })} />
@@ -107,6 +107,7 @@ function Row({ p, i, lobby, move }: { p: Player; i: number; lobby: boolean; move
             <>
               <label className="check"><input type="checkbox" checked={p.shield} onChange={(e) => act('PATCH', `/players/${p.id}`, { shield: e.target.checked })} />Shield</label>
               <label className="check"><input type="checkbox" checked={p.dagger} onChange={(e) => act('PATCH', `/players/${p.id}`, { dagger: e.target.checked })} />Dagger</label>
+              {s.game.phase !== 'finale' && <LeftButton p={p} />}
             </>
           )}
         </div>

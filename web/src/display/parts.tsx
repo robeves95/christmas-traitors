@@ -99,7 +99,7 @@ export function Candle({ left = 1, height = 420 }: { left?: number; height?: num
   );
 }
 
-export type PortraitMark = 'murdered' | 'banished' | 'faithful' | 'traitor' | null;
+export type PortraitMark = 'murdered' | 'banished' | 'left' | 'faithful' | 'traitor' | null;
 
 export function Portrait({ p, w, mark, glow, dim, label = true, className = '' }: {
   p: PublicPlayer; w: number; mark?: PortraitMark; glow?: boolean; dim?: boolean; label?: boolean; className?: string;
@@ -119,7 +119,7 @@ export function Portrait({ p, w, mark, glow, dim, label = true, className = '' }
 }
 
 const STAMP: Record<Exclude<PortraitMark, null>, string> = {
-  murdered: 'Murdered', banished: 'Banished', faithful: 'Faithful', traitor: 'Traitor',
+  murdered: 'Murdered', banished: 'Banished', left: 'Left', faithful: 'Faithful', traitor: 'Traitor',
 };
 
 function autoMark(p: PublicPlayer): PortraitMark {
@@ -127,6 +127,7 @@ function autoMark(p: PublicPlayer): PortraitMark {
   if (p.fate === 'murdered') return 'murdered';
   if (p.fate === 'banished') return 'banished';
   if (p.role) return p.role;
+  if (p.fate === 'left') return 'left';
   return null;
 }
 

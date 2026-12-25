@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Player } from '../shared/types.ts';
 import {
-  alive, aliveFaithful, castEndVote, castVote, chooseBanished, displayState, drawLots, emptyDB, estimateMinutes,
+  alive, aliveFaithful, castEndVote, castVote, chooseBanished, displayState, drawLots, emptyDB, estimateMinutes, leaveGame,
   markAnswer, nextStep, randomTraitors, RuleError, setFound, setPrize, setRecalled, setTraitors, setVictims,
   tableVoters, type DB,
 } from './engine.ts';
@@ -391,5 +391,113 @@ describe('ready-made missions', () => {
     assert.ok(out.some((m) => m.id === 'quiz-movies'), 'new preset added');
     assert.ok(out.some((m) => m.id === 'quiz-family'), 'present preset kept');
     assert.ok(!refreshPresets(old.filter((m) => m.id !== 'quiz-family'), ['quiz-family']).some((m) => m.id === 'quiz-family'), 'deleted preset stays deleted');
+  });
+});
+
+describe('leaving mid-game', () => {
+  const started = (n = 8, traitors = 2) => {
+    const db = game(n, traitors);
+    db.config.missionPlan = [];
+    until(db, 'selection', 'tap');
+    setTraitors(db, traitors === 2 ? ['p1', 'p2'] : ['p1']);
+    until(db, 'roundtable', 'reveal');
+    return db;
+  };
+
+  it('stops waiting for their slate, and votes for them are cast again', () => {
+    const db = started();
+    castVote(db, 'p1', 'p8');
+    castVote(db, 'p2', 'p3');
+    castVote(db, 'p8', 'p3');
+    leaveGame(db, 'p8', T0);
+    assert.deepEqual(db.game.table!.votes.map((v) => v.voter), ['p2']);
+    assert.ok(nextStep(db, T0)!.blocked);
+    for (const id of ['p1', 'p4', 'p5', 'p6', 'p7']) castVote(db, id, 'p3');
+    castVote(db, 'p3', 'p4');
+    assert.equal(nextStep(db, T0)!.label, 'Banish');
+    assert.equal(nextStep(db, T0)!.blocked, null);
+    assert.throws(() => leaveGame(db, 'p8', T0), RuleError);
+  });
+
+  it('keeps their role off the TV until the credits', () => {
+    const db = started();
+    leaveGame(db, 'p2', T0);
+    const seen = displayState(db, T0, url).players.find((p) => p.id === 'p2')!;
+    assert.equal(seen.fate, 'left');
+    assert.equal(seen.role, null);
+  });
+
+  it('will not take somebody out of the middle of a tie or their own banishment', () => {
+    const db = started(6);
+    for (const [v, t] of [['p1', 'p3'], ['p2', 'p3'], ['p5', 'p3'], ['p3', 'p4'], ['p4', 'p5'], ['p6', 'p4']]) castVote(db, v, t);
+    next(db);
+    assert.equal(db.game.step, 'banished');
+    assert.throws(() => leaveGame(db, 'p3', T0), RuleError);
+    leaveGame(db, 'p6', T0);
+    next(db);
+    assert.equal(db.players.find((p) => p.id === 'p3')!.fate, 'banished');
+
+    const tie = started(4, 1);
+    for (const [v, t] of [['p1', 'p2'], ['p2', 'p1'], ['p3', 'p1'], ['p4', 'p2']]) castVote(tie, v, t);
+    next(tie);
+    assert.equal(tie.game.step, 'tie');
+    assert.throws(() => leaveGame(tie, 'p1', T0), RuleError);
+    next(tie); // the revote: only p3 and p4 can break it
+    assert.throws(() => leaveGame(tie, 'p1', T0), RuleError);
+    leaveGame(tie, 'p3', T0);
+    assert.equal(tie.game.step, 'write');
+    leaveGame(tie, 'p4', T0);
+    assert.equal(tie.game.step, 'lots', 'nobody is left to break the tie');
+    drawLots(tie, () => 0);
+    assert.equal(nextStep(tie, T0)!.blocked, null);
+  });
+
+  it('has the Traitors choose again if their victim goes', () => {
+    const db = started();
+    voteAll(db, 'p3', 'p4');
+    until(db, 'night', 'traitors');
+    setVictims(db, ['p5']);
+    leaveGame(db, 'p5', T0);
+    assert.ok(nextStep(db, T0)!.blocked);
+    setVictims(db, ['p6']);
+    next(db);
+    assert.throws(() => leaveGame(db, 'p6', T0), RuleError);
+    until(db, 'breakfast', 'reveal');
+    assert.deepEqual(db.game.murdered, ['p6']);
+  });
+
+  it('chooses other Traitors if one goes before the selection is over', () => {
+    const db = game(6, 2);
+    until(db, 'selection', 'tap');
+    setTraitors(db, ['p1', 'p2']);
+    leaveGame(db, 'p2', T0);
+    assert.ok(nextStep(db, T0)!.blocked);
+    assert.throws(() => setTraitors(db, ['p1', 'p2']), RuleError);
+    for (let i = 0; i < 20; i++) { randomTraitors(db); assert.equal(db.players.find((p) => p.id === 'p2')!.role, 'faithful'); }
+    next(db);
+  });
+
+  it('gives back a prize, and drops their say in the endgame', () => {
+    const db = game(6, 1);
+    db.config.days = 1;
+    db.config.missionPlan = ['hunt-shield'];
+    until(db, 'selection', 'tap');
+    setTraitors(db, ['p1']);
+    until(db, 'mission', 'hunt');
+    setFound(db, 'p4');
+    until(db, 'mission', 'result');
+    leaveGame(db, 'p4', T0);
+    until(db, 'roundtable', 'reveal');
+    assert.equal(db.players.some((p) => p.shield), false);
+    voteAll(db, 'p2', 'p3');
+    until(db, 'night', 'traitors');
+    setVictims(db, ['p3']);
+    until(db, 'roundtable', 'reveal');
+    voteAll(db, 'p5', 'p6');
+    until(db, 'endgame', 'reveal');
+    castEndVote(db, 'p1', 'end');
+    leaveGame(db, 'p6', T0);
+    assert.equal(db.game.phase, 'finale', 'one player left: straight to the reveal');
+    assert.throws(() => leaveGame(db, 'p1', T0), RuleError);
   });
 });
